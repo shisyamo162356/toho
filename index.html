@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>灯影異聞 | EXTRA STAGE</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="cabinet" aria-label="灯影異聞">
+  <canvas id="screen" width="640" height="480" aria-label="弾幕シューティングのプレイ画面"></canvas>
+  <div id="menu" class="overlay" data-screen="boot">
+    <section class="panel" id="boot" aria-label="ゲームを起動">
+      <button type="button" data-go="boot">ゲームを開始</button>
+    </section>
+    <section class="panel" id="title" aria-labelledby="gameTitle" hidden>
+      <div class="title-sky" aria-hidden="true"></div>
+      <canvas id="titleArt" width="640" height="480" aria-hidden="true"></canvas>
+      <div class="title-vignette" aria-hidden="true"></div>
+      <header class="title-logo">
+        <div class="title-kicker"><span></span> オリジナル弾幕シューティング</div>
+        <h1 id="gameTitle"><span>灯影</span><em>異聞</em></h1>
+        <p class="title-reading">とうえい いぶん <span>—</span> EXTRA STAGE</p>
+      </header>
+      <nav class="title-nav" aria-label="タイトルメニュー">
+        <button type="button" data-go="start"><span class="menu-mark" aria-hidden="true"></span><span>EXを始める</span></button>
+        <button type="button" data-go="practice"><span class="menu-mark" aria-hidden="true"></span><span>練習・フェーズ選択</span></button>
+        <button type="button" data-go="settings"><span class="menu-mark" aria-hidden="true"></span><span>設定</span></button>
+        <button type="button" data-go="config"><span class="menu-mark" aria-hidden="true"></span><span>キーコンフィグ</span></button>
+        <button type="button" data-go="help"><span class="menu-mark" aria-hidden="true"></span><span>遊び方</span></button>
+      </nav>
+      <div class="title-footer" aria-hidden="true"><span>狐火を連れて、冬の向こうへ。</span><b>火ノ灯 ／ EXTRA</b></div>
+    </section>
+    <section class="panel" id="settings" hidden>
+      <div class="eyebrow">SYSTEM / SOUND</div><h2>設定</h2>
+      <div class="volume-row">
+        <label for="bgmVolume">BGM</label><output id="bgmValue" for="bgmVolume">70%</output>
+        <input id="bgmVolume" type="range" min="0" max="100" value="70" step="1">
+      </div>
+      <div class="volume-row">
+        <label for="seVolume">SE</label><output id="seValue" for="seVolume">80%</output>
+        <input id="seVolume" type="range" min="0" max="100" value="80" step="1">
+      </div>
+      <nav><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="audio-default">音量を初期値に戻す</button><button type="button" data-go="back">戻る</button></nav>
+    </section>
+    <section class="panel" id="practice" hidden>
+      <div class="eyebrow">EXTRA / PRACTICE</div><h2>試し撃ち</h2>
+      <p>被弾演出・被弾カウントは有効。死なないをONにすると残機が減りません。</p>
+      <label for="phase">開始地点</label><select id="phase"></select><label class="check"><input id="god" type="checkbox" checked>被弾しても死なない</label><label class="check"><input id="practiceStory" type="checkbox" checked>会話を表示する</label>
+      <nav><button type="button" data-go="test">この地点から開始</button><button type="button" data-go="title">戻る</button></nav>
+    </section>
+    <section class="panel" id="shipSelect" aria-labelledby="shipSelectTitle" hidden>
+      <div class="eyebrow">EXTRA / LOADOUT</div><h2 id="shipSelectTitle">自機を選ぶ</h2>
+      <p class="ship-lead">同じ弾幕を、違う灯で抜ける。</p>
+      <nav class="ship-grid" aria-label="自機タイプ">
+        <button class="ship-choice ship-standard" type="button" data-go="ship-standard">
+          <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m21 4 8 13v17H13V17zM13 18h16m-13 13h10M21 34v5M21 4V1"/><path d="M9 30c-4-4 1-8 0-11m24 11c4-4-1-8 0-11" opacity=".6"/></svg></span>
+          <span class="ship-tag">01 / BALANCED</span><strong>スタンダード</strong>
+          <span class="ship-role">追尾と範囲攻撃を使い分ける</span>
+          <span class="ship-line"><b>射撃</b> 鬼火とランタン。狐火が敵を追い、鈴が範囲爆発。</span>
+          <span class="ship-line"><b>ボム</b> 灯符「百鬼払い」</span>
+          <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
+        </button>
+        <button class="ship-choice ship-power" type="button" data-go="ship-power">
+          <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M5 10c4 4 28 4 32 0M8 15h26M9 23h24M13 16l-2 22m18-22 2 22M21 16v7"/><path d="M5 29h4m24 0h4m-18 1h4v7h-4z" opacity=".6"/></svg></span>
+          <span class="ship-tag">02 / FIREPOWER</span><strong>火力特化</strong>
+          <span class="ship-role">鈴を当て続け、約10秒で火力3倍</span>
+          <span class="ship-line"><b>射撃</b> 鳥居からお札が広がる。お札の効果は追尾・爆発・約1秒の移動停止。</span>
+          <span class="ship-line"><b>ボム</b> 7秒間、魔法陣で敵弾を追尾お札に変える。</span>
+          <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
+        </button>
+      </nav>
+      <nav class="ship-return"><button type="button" data-go="back">← 戻る</button></nav>
+    </section>
+    <section class="panel" id="config" hidden>
+      <div class="eyebrow">SYSTEM / INPUT</div><h2>キーコンフィグ</h2><p>変更する欄を選び、割り当てたいキー・ボタン・方向を入力。</p>
+      <div id="bindings"></div><p id="bindStatus" role="status"></p><p id="padLive" class="pad-live">パッド未検出。接続後にボタンを一度押してください。</p>
+      <nav><button type="button" data-go="defaults">初期値に戻す</button><button type="button" data-go="back">戻る</button></nav>
+    </section>
+    <section class="panel" id="help" hidden>
+      <div class="eyebrow">FIELD NOTES</div><h2>遊び方</h2>
+      <p>方向キーで移動、Zで鬼火、Shiftで低速・集中射撃。Xでボム、Escでポーズ。パッドの初期設定は左スティック／十字、A系でショット、LB系で低速、X系でボム。</p>
+      <p>Pを集めて最大POWER 4。奇数ランタンは最寄りの敵を追う狐火、偶数ランタンは小爆発する鈴。低速中はランタンと射線が中央に寄ります。画面上方でアイテムを回収できます。</p>
+      <p>会話はZ（ショットボタン）かEnterで送れます。</p><p>残機2・ボム3で開始。スコアと中ボス突破で残機を最大3回追加。被弾で残機を1つ失い、0で終了。</p>
+      <nav><button type="button" data-go="title">戻る</button></nav>
+    </section>
+    <section class="panel" id="pause" hidden>
+      <div class="eyebrow">EXTRA / PAUSE</div><h2>休止中</h2>
+      <nav><button type="button" data-go="resume">再開</button><button type="button" data-go="settings">設定</button><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="restart">同じ地点からやり直す</button><button type="button" data-go="title">タイトルへ</button></nav>
+    </section>
+    <section class="panel" id="result" hidden>
+      <div class="eyebrow">EXTRA / RESULT</div><h2 id="resultTitle"></h2><p id="resultDetail"></p>
+      <nav><button type="button" data-go="restart">もう一度</button><button type="button" data-go="title">タイトルへ</button></nav>
+    </section>
+  </div>
+</main>
+<script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="game.js"></script>
+</body>
+</html>

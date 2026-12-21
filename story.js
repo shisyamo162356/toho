@@ -4,108 +4,187 @@ const chapters={
  "sheepIn": [
   [
    "sheep",
-   "灯りの人、ちょうどいいところに。吾輩ちゃんを机に向かわせてほしいんだ。"
+   "おお、ちょうどいいところに来たな！\nちょっと頼みたいことがあるんだぞ。"
   ],
   [
    "player",
-   "頼みごとなら、その弾をどけてくれる？　吾輩ちゃんの手先にしか見えないわ。"
+   "出たわね。夜明けを奪った奴の手先！"
   ],
   [
    "sheep",
-   "逆だぞ。本人に『投稿まだ？』って聞けるなら、わざわざ君を待たない。"
+   "まあ、吾輩とは無関係じゃないけど……。"
   ],
   [
    "player",
-   "じゃあ、私があなたを倒して通ったことにしましょう。告げ口にはならないわ。"
+   "自白が早くて助かるわ。"
   ],
   [
    "sheep",
-   "気遣いはありがたいけど、そこはフリでいいんだぞ。……あ、もう撃つのか？"
+   "待て待て！　むしろ吾輩に用があるなら好都合なんだぞ！"
+  ],
+  [
+   "player",
+   "仲間のところまで案内してくれるの？\nそれじゃ、まずは武器を捨てなさい。"
+  ],
+  [
+   "sheep",
+   "初対面の奴に丸腰になれって言われて、なる奴がいるか！"
+  ],
+  [
+   "player",
+   "じゃあ、丸腰にしてあげる！"
   ]
  ],
  "sheepOut": [
   [
    "sheep",
-   "……フリって言ったぞ。"
+   "だから！　吾輩に動画を投稿させてほしいんだって！"
   ],
   [
    "player",
-   "手先に見えるかもって、ちょっと思ったでしょ。"
+   "……なんだ。私と同じ目的じゃない。"
   ],
   [
    "sheep",
-   "少しくらいはな。……森の奥に編集机がある。吾輩ちゃんはその下だぞ。"
+   "そう言おうとしてたんだぞ！！"
   ],
   [
    "player",
-   "机の下？　そこまで来て、なんで椅子に座らないのよ。"
+   "直接言えばいいじゃない。"
   ],
   [
    "sheep",
-   "吾輩ちゃんいわく『あと少しで座る』。昨日からずっとだぞ。"
+   "それができたら、こんなところで人を待ってないぞ……。"
+  ],
+  [
+   "player",
+   "ふーん。随分と面倒な立場なのね。"
+  ],
+  [
+   "sheep",
+   "とにかく頼んだぞ！\nあいつ、日が昇らなきゃ明日にならないとか言い出したんだ！"
+  ],
+  [
+   "player",
+   "……その頭も一緒に直してくるわ。"
   ]
  ],
  "catIn": [
   [
    "cat",
-   "待て。吾輩はいま、編集の大事なところなんだ。"
+   "随分と眩しいものを持っておるな。\nせっかく暗くしてやったというのに。"
   ],
   [
    "player",
-   "そうなの。画面のロゴ、壁に跳ね返ってばかりだけど。"
+   "夜明けを返しなさい。\nあと、動画を編集して投稿しなさい。"
   ],
   [
    "cat",
-   "……机に戻るところだった。夜を止めたから、朝までには間に合う。"
+   "明日やると言ったんじゃ。\nまだ今日じゃろう？"
   ],
   [
    "player",
-   "朝を来させなきゃ約束は破ってない、ってこと？"
+   "あんたが明日を来なくしたんでしょうが！"
   ],
   [
    "cat",
-   "そうだ。だが吾輩を倒せたら、その場で投稿する。勝ったら今日は予告だけだ。"
+   "そうじゃぞ。\n約束を破らぬよう、わざわざ手を尽くしたんじゃ。"
   ],
   [
    "player",
-   "前の二本も予告だったわ。じゃあ今日は、本編が出るほうで。"
+   "約束を守る努力を編集に回しなさいよ！"
+  ],
+  [
+   "cat",
+   "何を言うか。編集せずに済む方法を考えておったのに、編集してしまっては本末転倒じゃろう。"
+  ],
+  [
+   "player",
+   "……いいわ。その無駄な努力ごと、ぶっ飛ばしてあげる！"
   ]
  ],
  "catOut": [
   [
    "cat",
-   "……約束どおり投稿する。今の戦い、吾輩が勝ったことにしていいか？"
+   "ぐぬぬ……。\nそこまでして吾輩に編集させたいのか……。"
   ],
   [
    "player",
-   "ノーカットで載せた上で言い張るなら、いいわよ。"
+   "夜明けを取り戻しに来たのよ。そっちがついで。"
   ],
   [
    "cat",
-   "それだと夜まで止めたのに、編集が一切ないじゃないか。……いや、ないほうが早いか。"
+   "ついででここまで痛めつけられたのか、吾輩は！？"
   ],
   [
    "player",
-   "題名は『朝を止めてまでやったこと』でどう？"
+   "さあ、明日を迎える準備はできた？"
   ],
   [
    "cat",
-   "……倒されたところにだけ『※演出です』って入れてもいいか。"
+   "……分かった。夜は明けさせてやる。\nじゃが、編集に関してはまだ話し合いの余地があると思うんじゃが。"
   ],
   [
    "player",
-   "いいわよ。そこは自分で編集してね。"
+   "その話し合い、朝まで付き合ってあげるわ。"
+  ]
+ ],
+ "catOutContinued": [
+  [
+   "cat",
+   "おぬし……何度倒しても戻ってきおって……。"
+  ],
+  [
+   "player",
+   "最後に立っていた方が勝ちなのよ！"
+  ],
+  [
+   "cat",
+   "ほう。では、それまで吾輩が立っておった分はどうなる？"
+  ],
+  [
+   "player",
+   "終わったことよ。"
+  ],
+  [
+   "cat",
+   "便利な頭をしておるのう……。"
+  ],
+  [
+   "player",
+   "とにかく夜明けと投稿！　忘れないでよね！"
+  ],
+  [
+   "cat",
+   "……ふむ。おぬしの勝ち方はよく分かった。\nよーく覚えておくとしよう。"
+  ]
+ ],
+ "catLast": [
+  [
+   "cat",
+   "まだ立っているとは。お前、今までいくら徳を積んだんだ？"
+  ],
+  [
+   "player",
+   "さあ。締切なら、あなたの分まで覚えてるけど。"
+  ],
+  [
+   "cat",
+   "では最後の運試しだ。吾輩を倒すか、この夜が割れるまで耐えてみせろ！"
   ]
  ]
 };
-const tracks={title:"title",routeA:"route-a",sheep:"sheep",routeB:"route-b",cat:"cat"};
-const names={title:"妄想Project第17弾です",routeA:"霧の冥界",sheep:"終わらぬ夜は38万キロ",routeB:"6面",cat:"6面ボス"};
-const players={};let desired=null,active=null,fade=.78;const blocked=new Set;
+const audioRoot=new URL("audio/",document.currentScript.src);
+const tracks={title:"title",routeA:"route-a",sheep:"sheep",routeB:"route-b",cat:"cat",endBad:"ending-bad",endGood:"ending-good",endCredits:"ending-credits"};
+const names={title:"妄想Project第17弾です",routeA:"霧の冥界",sheep:"終わらぬ夜は38万キロ",routeB:"6面",cat:"6面ボス",endBad:"消えた博麗の巫女",endGood:"配信用エンディングテーマ",endCredits:"並行する古き良き時代　～ Contemporary Period"};
+const players={};let capture=null,desired=null,active=null,fade=.78;
+function wire(a){if(!capture||capture.seen.has(a))return;try{const src=capture.context.createMediaElementSource(a);src.connect(capture.context.destination);src.connect(capture.tap);capture.seen.add(a)}catch{}}
+function recordAudio(context,tap){if(capture||location.protocol==="file:")return;capture={context,tap,seen:new WeakSet()};Object.values(players).forEach(wire);}const blocked=new Set;
 function get(id){
  if(!id||!tracks[id])return null;
  if(!players[id]){
-  const a=new Audio("audio/"+tracks[id]+".mp3");a.preload="auto";a.loop=true;a.volume=0;
-  a.addEventListener("error",()=>blocked.add(id));players[id]=a;
+  const a=new Audio(new URL(tracks[id]+".mp3",audioRoot).href);a.preload="auto";a.loop=true;a.volume=0;
+  a.addEventListener("error",()=>blocked.add(id));players[id]=a;wire(a);
  }
  return players[id];
 }
@@ -124,5 +203,5 @@ function tick(dt,gain=1){
  }
 }
 function unlock(){const a=get(desired);if(a?.paused)void a.play().catch(()=>{});}
-window.STORY={chapters,names,cue,tick,unlock,status:()=>({desired,active,ready:desired?players[desired]?.readyState??0:0,error:blocked.has(desired),playing:desired?players[desired]?.paused===false:false,volume:desired?players[desired]?.volume??0:0})};
+window.STORY={chapters,names,cue,tick,unlock,recordAudio,status:()=>({desired,active,ready:desired?players[desired]?.readyState??0:0,error:blocked.has(desired),playing:desired?players[desired]?.paused===false:false,volume:desired?players[desired]?.volume??0:0})};
 })();

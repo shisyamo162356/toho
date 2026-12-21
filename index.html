@@ -27,6 +27,8 @@
         <button type="button" data-go="practice"><span class="menu-mark" aria-hidden="true"></span><span>練習・フェーズ選択</span></button>
         <button type="button" data-go="settings"><span class="menu-mark" aria-hidden="true"></span><span>設定</span></button>
         <button type="button" data-go="config"><span class="menu-mark" aria-hidden="true"></span><span>キーコンフィグ</span></button>
+        <button type="button" data-go="replays"><span class="menu-mark" aria-hidden="true"></span><span>リプレイ</span></button>
+        <button type="button" data-go="spellRecords"><span class="menu-mark" aria-hidden="true"></span><span>スペルカード戦歴</span></button>
         <button type="button" data-go="help"><span class="menu-mark" aria-hidden="true"></span><span>遊び方</span></button>
       </nav>
       <div class="title-footer" aria-hidden="true"><span>狐火を連れて、冬の向こうへ。</span><b>火ノ灯 ／ EXTRA</b></div>
@@ -57,16 +59,27 @@
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m21 4 8 13v17H13V17zM13 18h16m-13 13h10M21 34v5M21 4V1"/><path d="M9 30c-4-4 1-8 0-11m24 11c4-4-1-8 0-11" opacity=".6"/></svg></span>
           <span class="ship-tag">01 / BALANCED</span><strong>スタンダード</strong>
           <span class="ship-role">追尾と範囲攻撃を使い分ける</span>
-          <span class="ship-line"><b>射撃</b> 鬼火とランタン。狐火が敵を追い、鈴が範囲爆発。</span>
-          <span class="ship-line"><b>ボム</b> 灯符「百鬼払い」</span>
+          <span class="ship-line"><b>射撃</b> <span data-tech="standard.main"></span>｜<span data-tech="standard.options"></span></span>
+          <span class="ship-line"><b>ボム</b> <span data-tech="standard.bomb"></span></span>
+          <span class="ship-compact">鬼火・追尾狐火・範囲爆発の鈴。ボムは「百鬼払い」。</span>
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
         <button class="ship-choice ship-power" type="button" data-go="ship-power">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M5 10c4 4 28 4 32 0M8 15h26M9 23h24M13 16l-2 22m18-22 2 22M21 16v7"/><path d="M5 29h4m24 0h4m-18 1h4v7h-4z" opacity=".6"/></svg></span>
           <span class="ship-tag">02 / FIREPOWER</span><strong>火力特化</strong>
           <span class="ship-role">鈴を当て続け、約10秒で火力3倍</span>
-          <span class="ship-line"><b>射撃</b> 鳥居からお札が広がる。お札の効果は追尾・爆発・約1秒の移動停止。</span>
-          <span class="ship-line"><b>ボム</b> 7秒間、魔法陣で敵弾を追尾お札に変える。</span>
+          <span class="ship-line"><b>射撃</b> <span data-tech="power.main"></span>｜<span data-tech="power.options"></span></span>
+          <span class="ship-line"><b>ボム</b> <span data-tech="power.bomb"></span>｜追尾札に変換</span>
+          <span class="ship-compact">鈴を連続で当てて火力UP。7秒間、敵弾を追尾札に変換。</span>
+          <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
+        </button>
+        <button class="ship-choice ship-photo" type="button" data-go="ship-photo">
+          <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M4 13h10l3-5h8l3 5h10v22H4z"/><circle cx="21" cy="24" r="7"/><path d="M31 17h3"/></svg></span>
+          <span class="ship-tag">03 / PHOTO</span><strong>撮影型</strong>
+          <span class="ship-role">撮った弾幕で反撃する</span>
+          <span class="ship-line"><b>撮影</b> <span data-tech="photo.main"></span>｜<span data-tech="photo.options"></span></span>
+          <span class="ship-line"><b>特殊</b> <span data-tech="photo.bomb"></span>｜全画面撮影</span>
+          <span class="ship-compact">撮影で反撃。100で全画面、150で自動撮影。</span>
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
       </nav>
@@ -82,18 +95,53 @@
       <p>方向キーで移動、Zで鬼火、Shiftで低速・集中射撃。Xでボム、Escでポーズ。パッドの初期設定は左スティック／十字、A系でショット、LB系で低速、X系でボム。</p>
       <p>Pを集めて最大POWER 4。奇数ランタンは最寄りの敵を追う狐火、偶数ランタンは小爆発する鈴。低速中はランタンと射線が中央に寄ります。画面上方でアイテムを回収できます。</p>
       <p>会話はZ（ショットボタン）かEnterで送れます。</p><p>残機2・ボム3で開始。スコアと中ボス突破で残機を最大3回追加。被弾で残機を1つ失い、0で終了。</p>
+      <h3 class="photo-help">技名</h3>
+      <p>標準：<span data-tech="standard.main"></span>／<span data-tech="standard.options"></span>、<span data-tech="standard.bomb"></span>。<br>火力：<span data-tech="power.main"></span>／<span data-tech="power.options"></span>、<span data-tech="power.bomb"></span>。<br>撮影：<span data-tech="photo.main"></span>／<span data-tech="photo.options"></span>、<span data-tech="photo.bomb"></span>。</p>
+      <h3 class="photo-help">撮影型の操作（通常ショットなし）</h3>
+      <p><b>Z（ショット入力）</b>で撮影。長押し中は方向入力で撮影枠を動かせます。枠を構えている間は自機と敵弾がスローになります。離して撮影すると、ボスが枠に入らない場合も枠の中の弾は消えます。</p>
+      <p><b>Shift＋Z</b>で高速巻き上げ。<b>X</b>は通常時に枠を回転、ゲージ満タン時に全画面撮影。<b>Shift＋X</b>は満タンでも枠を回転します。パッドも低速＋ボム入力で同じ操作です。</p>
+      <p>通常撮影で消した弾は敵を追尾し、右のゲージが溜まります。100で全画面撮影を発動し、画面内の敵弾をまとめて反撃弾に変換。通常ボムと違いスペル取得を妨げませんが、この全画面反撃はスペルのボムバリアで防がれます。</p>
+      <p>反撃弾1発は火力型の最大共鳴時の鈴弾1発と同じ威力。通常撮影で150発消すと、別ゲージのオートフィルムが25秒発動。周回する3枚が撮影範囲に入った敵弾を感知し、撮って追尾弾に変えます。自動撮影は全画面撮影ゲージだけを溜めます。</p>
       <nav><button type="button" data-go="title">戻る</button></nav>
     </section>
     <section class="panel" id="pause" hidden>
       <div class="eyebrow">EXTRA / PAUSE</div><h2>休止中</h2>
       <nav><button type="button" data-go="resume">再開</button><button type="button" data-go="settings">設定</button><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="restart">同じ地点からやり直す</button><button type="button" data-go="title">タイトルへ</button></nav>
     </section>
+    <section class="panel spell-panel" id="spellRecords" aria-labelledby="spellTitle" hidden>
+      <div class="eyebrow">EXTRA / SPELL RECORD</div><h2 id="spellTitle">スペルカード戦歴</h2>
+      <div class="spell-filters">
+        <label>記録<select id="spellMode"><option value="story">本編</option><option value="practice">練習（不死身オフ）</option></select></label>
+        <label>機体<select id="spellShip"><option value="standard">標準型</option><option value="power">火力型</option><option value="photo">撮影型</option></select></label>
+      </div>
+      <p id="spellSummary" role="status"></p>
+      <table class="spell-table"><thead><tr><th scope="col">スペルカード</th><th scope="col">取得 / 挑戦</th><th scope="col">最高 BONUS</th></tr></thead><tbody id="spellRows"></tbody></table>
+      <p class="spell-rule">発動中に被弾・ボムなしで撃破。耐久は時間いっぱい避け切ると取得。</p>
+      <nav><button type="button" data-go="title">戻る</button></nav>
+    </section>
+    <section class="panel" id="replays" hidden>
+      <div class="eyebrow">EXTRA / REPLAYS</div><h2>リプレイ</h2>
+      <label for="replayPick">保存済みのプレイ</label><select id="replayPick" disabled></select>
+      <video id="replayVideo" controls playsinline hidden aria-label="保存したプレイの映像"></video>
+      <p id="replayStatus" role="status"></p>
+      <nav><button id="replayPlay" type="button" data-go="replay-play" disabled>再生</button><button id="replayDownload" type="button" data-go="replay-download" disabled>動画を保存</button><button type="button" data-go="title">戻る</button></nav>
+    </section>
+    <section class="panel" id="continueRun" aria-labelledby="continueHeading" hidden>
+      <div class="eyebrow">EXTRA / CONTINUE</div><h2 id="continueHeading">コンテニュー？</h2>
+      <p>今の場面から再開します。コンテニューしたプレイは、クリアしてもリプレイを保存できません。</p>
+      <nav><button type="button" data-go="continue-run">続ける</button><button type="button" data-go="decline-continue">ここで終わる</button></nav>
+    </section>
+    <section class="panel epilogue" id="ending" aria-labelledby="endingHeading" hidden>
+      <div class="eyebrow" id="endingKicker"></div><h2 id="endingHeading"></h2>
+      <div class="ending-portraits" aria-hidden="true"><div class="ending-portrait-player"></div><div class="ending-portrait-cat"></div></div><div class="ending-copy" id="endingText" aria-live="polite"></div>
+      <nav><button type="button" id="endingNext" data-go="ending-next">次へ</button></nav>
+    </section>
     <section class="panel" id="result" hidden>
-      <div class="eyebrow">EXTRA / RESULT</div><h2 id="resultTitle"></h2><p id="resultDetail"></p>
-      <nav><button type="button" data-go="restart">もう一度</button><button type="button" data-go="title">タイトルへ</button></nav>
+      <div class="eyebrow">EXTRA / RESULT</div><h2 id="resultTitle"></h2><p id="resultDetail"></p><p id="recordStatus" role="status"></p>
+      <nav><button id="saveRun" type="button" data-go="save-run" disabled>リプレイ保存</button><button id="downloadRun" type="button" data-go="download-run" hidden>動画を保存</button><button type="button" data-go="restart">もう一度</button><button type="button" data-go="title">タイトルへ</button></nav>
     </section>
   </div>
 </main>
-<script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="game.js"></script>
+<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="game.js"></script>
 </body>
 </html>

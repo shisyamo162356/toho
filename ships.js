@@ -1,7 +1,12 @@
 
 (()=>{
-const TAU=Math.PI*2,UP=-Math.PI/2,MAX=10,WARD=7;
+const TAU=Math.PI*2,UP=-Math.PI/2,MAX=10,WARD=7,POWER_BELL_DAMAGE=2.65,BELL_MAX_MULTIPLIER=3;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const TECH=Object.freeze({
+ standard:Object.freeze({main:"宵送りの鬼火",options:"道しるべの狐火／暁割りの鈴",bomb:"灯符「百鬼払い」"}),
+ power:Object.freeze({main:"焔芯の鬼火",options:"十重鳴らしの鈴／裏参道の散札／足留めの渡り札",bomb:"転符「百札還し」"}),
+ photo:Object.freeze({main:"残光写し",options:"写し返し／三ツ巡り",bomb:"写符「夜景一枚返し」"})
+});
 const setup=()=>({charge:0,hold:0,fast:0,seal:0,cycles:0,converted:0,landed:0,lost:0});
 function tick(run,dt){
  const s=run.shipState;s.fast=Math.max(0,s.fast-dt);s.seal=Math.max(0,s.seal-dt);
@@ -10,7 +15,7 @@ function tick(run,dt){
 }
 function bellHit(run){
  const s=run.shipState;s.hold=.82;s.landed++;
- return 1+2*s.charge/MAX;
+ return 1+(BELL_MAX_MULTIPLIER-1)*s.charge/MAX;
 }
 function bellMiss(run){const s=run.shipState;s.lost++;s.charge=Math.max(0,s.charge-.035);}
 function option(run,i){
@@ -31,7 +36,7 @@ function shoot(run,st,sfx,baseRate){
  }
  if(n>0&&p.bell<=1e-8){
   p.bell=.118;
-  for(let i=0;i<n;i+=2){const [x,y]=option(run,i);st(x,y,UP,530,"powerBell",2.65);}
+  for(let i=0;i<n;i+=2){const [x,y]=option(run,i);st(x,y,UP,530,"powerBell",POWER_BELL_DAMAGE);}
   sfx("bell");
  }
  const gs=gates(run);
@@ -110,5 +115,5 @@ function theme(ctx,kind,r,col,age){
  else {ctx.rotate(age*1.2);polygon(ctx,coords(kind==="snow"?12:kind==="pinwheel"?8:10,kind==="pinwheel"?.33:.43),col,"#1e2943");disk(ctx,0,0,r*.28,"#fff6e0");}
  return true;
 }
-window.SHIPS={setup,tick,bellHit,bellMiss,option,gates,shoot,WARD,fieldRadius,drawWard,decorate,bullet,drawBurst,theme};
+window.SHIPS={TECH,MAX_BELL_DAMAGE:POWER_BELL_DAMAGE*BELL_MAX_MULTIPLIER,setup,tick,bellHit,bellMiss,option,gates,shoot,WARD,fieldRadius,drawWard,decorate,bullet,drawBurst,theme};
 })();

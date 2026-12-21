@@ -12,6 +12,8 @@
     P("wool","中ボス スペル1",430,38,"毛糸符「ほどける星の糸」"),
     P("sheep2","中ボス 通常2",375,34),
     P("pasture","中ボス スペル2",480,40,"夢羊「まどろみの星牧場」"),
+    P("sheepFold","中ボス 通常3",410,55),
+    P("sheepLoom","中ボス ラストスペル",850,64,"夜織「眠れぬ羊の綾織り」"),
     P("spin","吾輩 通常1 / 05＋大玉",440,39),
     P("mirror","吾輩 スペル1 / 14",550,44,"鏡符「逆さ鏡のねこだまし」"),
     P("bloom","吾輩 通常2 / 10＋11",475,42),
@@ -21,7 +23,11 @@
     P("paws","吾輩 肉球弾 / 23＋24",545,45),
     P("frost","吾輩 スペル4 / 21・60秒耐久",0,60,"凍てつきもまた新芽の前触れなり"),
     P("square","吾輩 通常4（耐久後）/26",565,48),
-    P("scales","吾輩 スペル5 / 28",680,55,"刹那の六つ鱗")
+    P("scales","吾輩 スペル5 / 28",680,55,"刹那の六つ鱗"),
+    P("orbitCat","吾輩 スペル6",700,68,"廻る宇宙猫"),
+    P("zipper","吾輩 通常5",580,46),
+    P("catDecoys","吾輩 スペル7",700,72,"猫に化かされる"),
+    Object.freeze({...P("dignity","吾輩 ラストスペル",4200,180,"長寿「威厳の二又。誠の一筋」"),survive:true})
   ]);
   function every(S,id,interval,fn,start=.18){
     let e=S.mem[id];
@@ -44,7 +50,55 @@
   function cue(S,x,y,c){if(S.fx)S.fx(x,y,c);}
   const rotate=(b,a)=>{const v=b.vx,w=b.vy,c=Math.cos(a),s=Math.sin(a);b.vx=v*c-w*s;b.vy=v*s+w*c;};
   const cycle=(a,n)=>a[n%a.length];
+  const squarePoints=[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]]
+    .flatMap(([x1,y1,x2,y2])=>Array.from({length:8},(_,u)=>[mix(x1,x2,u/8),mix(y1,y2,u/8)]));
+const weavePhase=t=>.91*t+.0105*Math.min(t,42)**2+.882*Math.max(0,t-42);
+  const loomX=(t,y,w)=>w*.5+w*.28*Math.sin(weavePhase(t)+(448-y)*.0058);
+  const loomRadius=(t,hard=false)=>Math.max(18,29-t*.19-(hard?4:0));
   const shots={
+    sheepFold(S){
+      const {W}=S;
+      every(S,"foldFence",.74,n=>{
+        const slots=[.24,.36,.52,.67,.76,.64,.48,.33],gap=W*cycle(slots,n),speed=128+(n%2)*9;
+        S.mem.sheepFence={x:gap,until:S.t+.42};
+        for(const row of [0,1])for(let i=-1;i<26;i++){
+          const x=i*16+row*7;
+          if(Math.abs(x-gap)<(row?39:37))continue;
+          S.shot(x,-8-row*17,DOWN,speed,row?"#eac3ff":"#b2deff",4.7,{kind:row?"wool":"routeGem",life:4.5});
+        }
+      },.59);
+      every(S,"hop",1.44,n=>{
+        const side=n%2?1:-1;
+        for(let j=0;j<5;j++){
+          const x=side>0?-15-j*23:W+15+j*23;
+          for(const dy of [0,24])S.shot(x,237+dy+4*j,Math.atan2(-126,side*152),Math.hypot(126,152),dy?"#ffe8a5":"#ffa893",6.3,{kind:"wool",ay:103,life:3.55});
+        }
+      },1.09);
+    },
+    sheepLoom(S){
+      const hard=S.hp<=S.maxHp*.50;
+      const emit=(n,gold)=>{
+        const {W,t}=S,step=gold?22:hard?15:18,start=gold?-23:-9;
+        const half=loomRadius(t,hard);
+        for(let j=-Math.ceil(W/step);j<=Math.ceil(W/step);j++){
+          const offset=j*step+(gold?(n%2?8:-8):(n%2?-4:4));
+          if(Math.abs(offset)<half+5)continue;
+          const x=loomX(t,start,W)+offset;
+          if(x<-W*.33||x>W*1.33)continue;
+          S.shot(x,start,DOWN,gold?191:hard?164:137,gold?"#ffda9d":n%2?"#c5a7fb":"#a6c5ff",gold?5.35:4.65,{
+            kind:gold?"wool":"routeGem",keep:true,life:3.85,update(b,N){
+              const center=loomX(N.t,b.y,N.W);
+              b.x=center+offset+(gold?Math.sign(offset)*3*Math.sin(b.age*4)**2:0);
+              if(b.y>N.H+20)b.dead=true;
+            }
+          });
+        }
+      };
+      every(S,"warp",hard?.27:.37,n=>emit(n,false),.64);
+      every(S,"weft",hard?.36:.57,n=>emit(n,true),.95);
+      S.mem.loom={hard,half:loomRadius(S.t,hard),center:[20,75,130,185,240,295,350,405,448].map(y=>({x:loomX(S.t,y,S.W),y}))};
+    },
+
     sheep1(S) {
       const {x,y}=boss(S);
       // Paired curls leave broad wedges between the horns; aiming fan drifts between waves.
@@ -115,7 +169,7 @@
       every(S,"sheeps",.79,n=>{
         for(let j=0;j<6;j++){
           const x=(j+.5)*W/6,gap=W*cycle([.74,.61,.45,.31,.37,.52,.67,.78],n);
-          if(Math.abs(x-gap)>57)S.shot(x,35+(j%2)*16,DOWN,117,"#ffe299",5,{kind:"star",curve:j%2?.08:-.08});
+          if(Math.abs(x-gap)>57)S.shot(x,35+(j%2)*16,DOWN,117,"#ffe299",15,{kind:"pastureLight",hitR:8,curve:j%2?.08:-.08});
         }
       },1.5);
     },
@@ -301,15 +355,17 @@
       },.65);
     },
     frost(S){
-      const p=clamp(S.t/60,0,1), period=mix(2.03,.73,p);
+      const p=clamp(S.t/60,0,1), period=mix(2.22,.98,p);
       const queue=S.mem.treeQueue??=[];
       every(S,"tree",period,n=>{
         // The tree is a connected graph of actual lasers. Children start only
         // after the animated tip of the parent passes their joint.
         const W=S.W,H=S.H,edge=n%5,start=S.t,green=p>.38;
-        const x=[W*.13,W*.80,3,W-3,W*.48][edge],y=edge===2||edge===3?H*.22:4;
-        const a=[1.13,1.97,.35,2.79,1.52][edge]+(p>.80&&n%10===9?rnd(S,-.105,.105):0);
-        const span=edge===4?H*.71:edge<2?H*.58:W*.79;
+        // Every trunk enters from the ceiling; mirrored slants read differently but share no side emitters.
+        const x=W*[.12,.88,.29,.71,.50][edge],y=3;
+        S.mem.frostRoot=x;
+        const a=[1.03,2.11,1.24,1.90,1.57][edge]+(p>.80&&n%10===9?rnd(S,-.096,.096):0);
+        const span=H*[.59,.59,.62,.62,.69][edge];
         const end=(u,v,angle,len)=>[clamp(u+Math.cos(angle)*len,3,W-3),clamp(v+Math.sin(angle)*len,3,H*.82)];
         const [tx,ty]=end(x,y,a,span),theta=Math.atan2(ty-y,tx-x);
         const ice=["#91caff","#b6baf9","#cbdeff","#b3eefa"];
@@ -360,30 +416,105 @@
         // Gravity keeps them moving until the engine culls them beyond the screen.
         cue(S,q.x,q.y,q.c);
         const spring=q.p>.38, arms=spring?5:4,bias=q.a+(q.n%5)*.22;
+        // Budget 29 petals across each five late blossoms (~2,000 in 30 seconds).
+        // Rotate separated gaps and preserve the trajectories of retained pellets.
+        const late=S.t>=30?(S.mem.lateFlowerIndex=(S.mem.lateFlowerIndex??-1)+1):-1;
+        const previousLateTotal=(n)=>Math.floor(n*493/100)-Math.floor(n*40/69);
+        const keep=late<0?arms*2:Math.floor(previousLateTotal(late+1)/2)-Math.floor(previousLateTotal(late)/2);
+        const omit=late<0?[]:[late%10,(late+3)%10,(late+7)%10,(late+5)%10,(late+1)%10,(late+8)%10,(late+2)%10,(late+4)%10,(late+6)%10,(late+9)%10].slice(0,arms*2-keep);
         for(let j=0;j<arms;j++){
           const axis=bias+j*TAU/arms;
           for(const k of [-1,1]){
-            const a=axis+k*.18,r=spring?8:6;
-            S.shot(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,a,mix(32,54,q.p),q.c,k===1?3.55:2.70,{kind:spring?"frostPetal":"frostSnow",hitR:k===1?2.55:1.84,life:40,ax:Math.cos(a)*8,ay:Math.sin(a)*8+mix(29,47,q.p)});
+            if(omit.includes(2*j+(k===1?1:0)))continue;
+            const a=axis+k*.18,r=spring?8:6,speed=mix(32,54,q.p),fallScale=.75;
+            // Slow the blossom pellets vertically without changing their sideways spread.
+            S.shot(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,a,speed,q.c,k===1?3.55:2.70,{kind:spring?"frostPetal":"frostSnow",hitR:k===1?2.55:1.84,life:40,ax:Math.cos(a)*8,vy:Math.sin(a)*speed*fallScale,ay:(Math.sin(a)*8+mix(26,41,q.p))*fallScale});
           }
         }
         return false;
       });
-      if(p>.34)every(S,"fallingSeeds",mix(1.8,1.08,p),n=>{
-        const {x,y}=boss(S);
-        fan(S,x,y,9,(p>.75&&n%6===5?aim(S,x,y):DOWN+cycle([-.28,-.08,.31,.12],n)),.137,mix(129,176,p),["#edff8e","#f9aa78","#eeb3d6"][n%3],3.6,{kind:"frostStem",hitR:2.75,life:40});
+      if(p>.34)every(S,"fallingSeeds",mix(2.01,1.29,p),n=>{
+        const x=S.mem.frostRoot??S.W*.5,y=3;
+        fan(S,x,y,9,(p>.75&&n%6===5?aim(S,x,y):DOWN+cycle([-.28,-.08,.31,.12],n)),.137,mix(117,158,p),["#edff8e","#f9aa78","#eeb3d6"][n%3],3.6,{kind:"frostStem",hitR:2.75,life:40});
       },21.5);
     },
     square(S){
+      const routeY=S.H-56,mid=S.W*.5,tapSec=8/120,span=106*tapSec,margin=7.1,v=125;
+      const taper=2/2.66,rampEmits=2.66+2*2.66;
+      const emitTime=(j)=>j<=rampEmits?.34+(-1+Math.sqrt(1+4*taper*j))/(2*taper):3+(j-rampEmits)/5;
+      const plan=S.mem.squarePlan??=Array.from({length:14*22},(_,i)=>{
+        const epoch=Math.floor(i/22),wave=i%22,dir=epoch%2===0?1:-1;
+        const fromX=mid+(dir>0?wave:22-wave)*span,safeX=fromX+dir*span;
+        const hitTime=(Math.hypot(routeY-89,fromX-mid)-15)/v;
+        const t=epoch*6+emitTime(wave+1)+hitTime-.13;
+        return {t,fromX,safeX,routeY,dir,epoch,wave,tapSec,cueAt:t-.12};
+      });
+      S.mem.squareTap=plan.find(z=>z.t+tapSec+.02>=S.t)??null;
+      function lineAt(t){
+        let a=0,b=plan.length;
+        while(a<b){const m=(a+b)>>1;if(plan[m].t<=t)a=m+1;else b=m;}
+        if(a===0)return mid;
+        const z=plan[a-1];
+        return mix(z.fromX,z.safeX,clamp((t-z.t)/tapSec,0,1));
+      }
+      const route=(t)=>{
+        const l=lineAt(t-.029),h=lineAt(t+.029);
+        return [Math.min(l,h),Math.max(l,h)];
+      };
+      const points=squarePoints;
+      function fitsRoute(angle,speed,from){
+        // Rotate the entire equally spaced outline. Ordinary spaces between
+        // beads cross the pocket; no pellet is skipped or made harmless.
+        const radius=Math.hypot(routeY-q.y,Math.abs(q.x-mid)+22*span+margin);
+        const begin=Math.max(.12,(Math.abs(routeY-q.y)/Math.SQRT2-15-2*margin)/speed);
+        const end=(radius-15+2*margin)/speed;
+        const tStep=.035;
+        let oldY=Infinity,oldX=Infinity;
+        for(const [ux,uy] of points){
+          oldY=Infinity;oldX=Infinity;
+          for(let age=begin;age<=end+tStep;age+=tStep){
+            const theta=angle+q.turn*age,c=Math.cos(theta),s=Math.sin(theta),r=15+age*speed;
+            const x=q.x+r*(ux*c-uy*s),y=q.y+r*(ux*s+uy*c);
+            if(Number.isFinite(oldX)&&Math.min(oldY,y)<=routeY+margin&&Math.max(oldY,y)>=routeY-margin){
+              const [l,h]=route(from+age-tStep),[l2,h2]=route(from+age);
+              const lo=Math.min(l,l2),hi=Math.max(h,h2),dx=x-oldX,dy=y-oldY,den=dx*dx+dy*dy||1;
+              const endpoint=(i,j)=>Math.hypot(i-clamp(i,lo,hi),j-routeY);
+              if(endpoint(oldX,oldY)<=margin||endpoint(x,y)<=margin)return false;
+              for(const cx of [lo,hi]){
+                const k=clamp(((cx-oldX)*dx+(routeY-oldY)*dy)/den,0,1);
+                if(Math.hypot(oldX+dx*k-cx,oldY+dy*k-routeY)<=margin)return false;
+              }
+              if(dy!==0){
+                const t=(routeY-oldY)/dy;
+                if(t>=0&&t<=1&&oldX+dx*t>=lo&&oldX+dx*t<=hi)return false;
+              }
+            }
+            oldX=x;oldY=y;
+          }
+        }
+        return true;
+      }
+      function align(desired,speed){
+        for(let k=0;k<=28;k++){
+          const offset=k*.014;
+          if(fitsRoute(desired+offset,speed,S.t))return desired+offset;
+          if(k&&fitsRoute(desired-offset,speed,S.t))return desired-offset;
+        }
+        // Extreme bait positions are capped by a complete sweep of one quadrant.
+        for(let k=0;k<40;k++){
+          const angle=k*TAU/160;
+          if(fitsRoute(angle,speed,S.t))return angle;
+        }
+        return desired;
+      }
       const epoch=Math.floor(S.t/6),elapsed=S.t-epoch*6;
       let q=S.mem.squareCycle;
       if(!q||q.epoch!==epoch){
-        const {x,y}=boss(S),dx=S.player.x-x,dy=S.player.y-y;
-        const turn=epoch%2===0?.42:-.42, v=125;
+        const {x,y}=boss(S),turn=epoch%2===0?.42:-.42;
         // Mark where the center was when the bait was sampled. All of this cycle's
         // squares keep that origin even while the boss moves, for reproducibility.
-        q=S.mem.squareCycle={epoch,gain:0,n:0,x,y,turn,v,theta:Math.atan2(dy,dx)-DOWN-turn*Math.max(0,(Math.hypot(dx,dy)-15)/v)};
-        S.mem.squareReset={x,y,t:S.t};
+        q=S.mem.squareCycle={epoch,gain:0,n:0,x,y,turn,v};
+        S.mem.squareReset={x,y,t:S.t,safeX:plan[epoch*22]?.safeX??mid,routeY,tapWindow:.65};
         cue(S,x,y,"#c1deff");
       }
       const rate=elapsed<.34?0:1+4*clamp((elapsed-.34)/2.66,0,1);
@@ -391,14 +522,14 @@
       q.gain+=rate*S.dt;
       while(q.gain+1e-8>=1){
         q.gain-=1;
-        const n=q.n++,angle=q.theta+cycle([0,.021,-.024,.037,-.036],n);
+        const n=q.n++,R0=15,speed=q.v,entry=plan[22*epoch+n];
+        const tx=entry?.fromX??mid,dist=Math.hypot(routeY-q.y,tx-q.x);
+        const near=Math.atan2(routeY-q.y,tx-q.x)-DOWN-q.turn*(dist-R0)/speed;
+        const angle=align(near,speed);
         const color=cycle(["#a1bfff","#e0aaff","#b6e7fc","#c8baff"],n);
-        const edges=[[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]];
-        const count=8,R0=15,speed=q.v+cycle([0,5,-4,7],n);
-        for(const [x1,y1,x2,y2] of edges)for(let u=0;u<count;u++){
-          const j=u/count,ux=mix(x1,x2,j),uy=mix(y1,y2,j),v0=Math.cos(angle),w0=Math.sin(angle);
-          const dx=ux*v0-uy*w0,dy=ux*w0+uy*v0;
-          S.shot(q.x+R0*dx,q.y+R0*dy,0,0,color,3.1,{kind:"round",hitR:2.8,arm:.12,keep:true,life:5.8,update(b,N){
+        for(const [ux,uy] of points){
+          const v0=Math.cos(angle),w0=Math.sin(angle),dx=ux*v0-uy*w0,dy=ux*w0+uy*v0;
+          S.shot(q.x+R0*dx,q.y+R0*dy,0,0,color,3.1,{kind:"round",squareWave:n,squareEpoch:epoch,hitR:2.8,arm:.12,keep:true,life:5.8,update(b,N){
             const a=angle+q.turn*b.age,v=Math.cos(a),w=Math.sin(a),r=R0+b.age*speed;
             const dx=ux*v-uy*w,dy=ux*w+uy*v;
             b.vx=speed*dx-r*q.turn*dy;b.vy=speed*dy+r*q.turn*dx;
@@ -408,6 +539,23 @@
           }});
         }
       }
+    },
+    orbitCat(S){
+      // Two independent, counter-rotating streams; do not add radial volleys.
+      const {x,y}=boss(S),rings=[
+        {key:"orbitViolet",dir:1,turn:.73,pulse:.108,arms:5,r:42,speed:137,tint:["#c4adff","#a8ddff"],phase:.18},
+        {key:"orbitAmber",dir:-1,turn:.36,pulse:.172,arms:5,r:52,speed:107,tint:["#ffe298","#ffc4a4"],phase:.57}
+      ];
+      S.mem.orbitHubs=rings.map(o=>({x,y,r:o.r,angle:o.phase+o.dir*o.turn*Math.max(0,S.t-.5),tint:o.tint[0],arms:o.arms}));
+      for(const o of rings)every(S,o.key,o.pulse,n=>{
+        const pivot=o.phase+o.dir*o.turn*Math.max(0,S.t-.5);
+        for(let i=0;i<o.arms;i++){
+          const a=pivot+TAU*i/o.arms,angle=a+o.dir*(Math.PI*.50-.10);
+          const bx=x+Math.cos(a)*o.r,by=y+Math.sin(a)*o.r;
+          S.shot(bx,by,angle,o.speed,o.tint[(i+(n%8===0?1:0))%2],4.6,
+            {kind:"orbitLight",orbitLayer:o.key,arm:.08,hitR:2.85,life:5.5});
+        }
+      },o.dir>0?.54:.67);
     },
     scales(S){
       const hard=Number.isFinite(S.hp)&&Number.isFinite(S.maxHp)
@@ -467,6 +615,86 @@
         }
         return false;
       });
+    },
+    catDecoys(S){
+      const cats=S.mem.cats, repr=S.mem.catReprisals;
+      const shapes=[{sides:0,n:16,color:"#ffb9db"},{sides:3,n:15,color:"#a7e9ff"},{sides:4,n:16,color:"#ffd995"}];
+      // All cats use matching geometry; only the phase angle reveals which aims at the player.
+      // The slower inner outline follows the first from the same origin.
+      every(S,"catShapes",1.82,n=>{
+        S.mem.catWave={at:S.t,shape:shapes[n%3],next:0,
+          angles:cats.map(c=>aim(S,c.x,c.y))};
+      },.56);
+      const wave=S.mem.catWave;
+      // A full 2.5 seconds after the square echo, not just its first row.
+      if(wave?.shape.sides===4&&wave.next===0)S.mem.catShapes.at=wave.at+.21+2.5;
+      if(wave){
+        const {sides,n,color}=wave.shape, step=TAU/n;
+        while(wave.next<2&&S.t-wave.at+1e-7>=wave.next*.21){
+          const echo=wave.next++,speed=echo?86:115;
+          for(const [i,c] of cats.entries()){
+            if(c.hp<=0)continue;
+            const a=wave.angles[i]+(c.decoy?step/2:0);
+            for(let j=0;j<n;j++){
+              const th=j*step,corner=sides?TAU/sides:0;
+              const radius=sides?Math.cos(corner/2)/Math.cos(th%corner-corner/2):1;
+              S.shot(c.x,c.y,a+th,speed*radius,color,echo?4:4.5,{arm:.09,life:7.8});
+            }
+          }
+        }
+      }
+      // 75 opposing pairs per second, 225 pairs total. No drops or clear credit.
+      for(const p of repr){
+        while(p.n<225&&S.t+1e-7>=p.at+p.n/75){
+          const a=p.n++*.52;
+          S.shot(p.x,p.y,DOWN+a,244,"#9fed80",4.7,{kind:"leaf",curve:.31});
+          S.shot(p.x,p.y,DOWN-a+Math.PI,278,"#e9cb72",4.7,{kind:"leaf",curve:-.31});
+        }
+      }
+      S.mem.catReprisals=repr.filter(p=>S.t<p.at+3);
+    },
+    zipper(S){
+      const W=S.W,H=S.H,heat=clamp(S.t/44,0,1),band=S.mem.zipperBand??=[];
+      const yAt=(z,side,a)=>side===0?z.y0+z.va*a:z.y1+z.vb*a;
+      const slit=(z,side,a)=>{
+        const u=clamp(a/z.meet,0,1),smooth=u*u*(3-2*u);
+        return {x:z.x+(side===0?1:-1)*z.dir*z.offset*(1-smooth),r:mix(z.h0,z.h1,smooth)};
+      };
+      every(S,"zipper",mix(1.66,1.47,heat),n=>{
+        // The two openings disagree at first. Watch the colored stopper pairs:
+        // the slow row gets caught and both teeth share ONE surviving slit.
+        const order=[.29,.68,.42,.72,.46,.30,.61,.38,.70,.51];
+        const y0=24,y1=-36,va=mix(182,196,heat),vb=va+47;
+        const z={id:n,at:S.t,x:W*cycle(order,n),y0,y1,va,vb,meet:(y0-y1)/(vb-va),
+          dir:n%2===0?1:-1,offset:mix(52,64,heat),h0:34,h1:mix(24,20,heat)};
+        band.push(z);
+        for(const side of [0,1]){
+          const color=side===0?"#ff9bb9":"#83edfa",end=side===0?"#ffe0b8":"#dcfffa";
+          const start=slit(z,side,0),spd=side===0?z.va:z.vb,y=side===0?z.y0:z.y1;
+          for(const face of [-1,1])for(let i=0;i<51;i++){
+            const o=i*10.6+((i>0&&side===1)?4.7:0),edge=i===0;
+            const stagger=edge?0:(i%2===0?-2:2)*(side===0?1:-1);
+            const atX=start.x+face*(start.r+o);
+            // Distant parts of the comb are decoration outside the board until
+            // its slit slides. Keep only teeth that can enter the visible plane.
+            if(atX<-90||atX>W+90)continue;
+            S.shot(atX,y+stagger,DOWN,spd,edge?end:color,edge?5.3:3.53,
+              {kind:edge?"zipperCap":"zipperTooth",hitR:edge?4:3.44,arm:.06,keep:true,life:3.25,update(b,N){
+                const h=slit(z,side,b.age),next=h.x+face*(h.r+o);
+                b.vx=(next-b.x)/N.dt;b.vy=spd;
+                if(b.y>H+32)b.dead=true;
+              }});
+          }
+        }
+        cue(S,z.x,y0,"#daf4ff");
+      },.32);
+      S.mem.zipperBand=band.filter(z=>yAt(z,0,S.t-z.at)<H+35);
+      S.mem.zipperLocks=S.mem.zipperBand.map(z=>{
+        const age=S.t-z.at,A=slit(z,0,age),B=slit(z,1,age);
+        return {id:z.id,leftA:A.x-A.r,rightA:A.x+A.r,yA:yAt(z,0,age),leftB:B.x-B.r,rightB:B.x+B.r,
+          yB:yAt(z,1,age),meetX:z.x,meetY:yAt(z,0,z.meet),progress:clamp(age/z.meet,0,1),meetIn:z.meet-age,
+          lowerLead:z.at+(H-56-z.y1)/z.vb,lowerTrail:z.at+(H-56-z.y0)/z.va};
+      });
     }
   };
   const fire=(key,S)=>{const f=shots[typeof key==="string"?key:key.key];if(f)f(S);};
@@ -476,5 +704,5 @@
     if(key==="ring")return ring(S,x,y,12,S.t*.51,108,"#94ccff",3);
     fan(S,x,y,key==="aim"?5:7,key==="aim"?aim(S,x,y):DOWN,.17,125,"#ffd49a",2.8,{kind:"rice"});
   };
-  window.PATTERNS=Object.freeze({phases,fire,waves});
+  window.PATTERNS=Object.freeze({phases,fire,waves,loomX});
 })();

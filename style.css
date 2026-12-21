@@ -170,3 +170,8 @@ nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 .epilogue[data-credit=true] .ending-copy{animation:credits-arrive .72s ease-out both}
 @keyframes credits-arrive{from{opacity:0;transform:translateY(1em)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ending-portraits>div{transition:none}.epilogue[data-credit=true] .ending-copy{animation:none}}
+
+#difficulty .difficulty-list{display:grid;gap:5px;grid-template-columns:1fr;margin-top:6px}
+#difficulty .difficulty-list button{text-align:left;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .9em;padding-block:clamp(4px,1.3cqw,9px)}
+#difficulty .difficulty-list span{font-size:.78em;color:#cdd8e5}
+#difficulty [data-go=diff-hard]{border-color:#d586a4}

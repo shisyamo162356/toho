@@ -45,9 +45,18 @@
       </div>
       <nav><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="audio-default">音量を初期値に戻す</button><button type="button" data-go="back">戻る</button></nav>
     </section>
+    <section class="panel" id="difficulty" aria-labelledby="difficultyHeading" hidden>
+      <div class="eyebrow">EXTRA / DIFFICULTY</div><h2 id="difficultyHeading">難易度を選ぶ</h2>
+      <nav class="difficulty-list">
+        <button type="button" data-go="diff-normal"><strong>ノーマル</strong><span>これまでの難易度</span></button>
+        <button type="button" data-go="diff-easy"><strong>イージー</strong><span>敵弾を半分に。物語を楽しみたい人へ</span></button>
+        <button type="button" data-go="diff-hard"><strong>ハード</strong><span>苛烈な道中と専用ラストスペル</span></button>
+      </nav><nav><button type="button" data-go="back">← 戻る</button></nav>
+    </section>
     <section class="panel" id="practice" hidden>
       <div class="eyebrow">EXTRA / PRACTICE</div><h2>試し撃ち</h2>
       <p>被弾演出・被弾カウントは有効。死なないをONにすると残機が減りません。</p>
+      <label>難易度<select id="practiceDifficulty"><option value="normal">ノーマル</option><option value="easy">イージー</option><option value="hard">ハード</option></select></label>
       <label for="phase">開始地点</label><select id="phase"></select><label class="check"><input id="god" type="checkbox" checked>被弾しても死なない</label><label class="check"><input id="practiceStory" type="checkbox" checked>会話を表示する</label>
       <nav><button type="button" data-go="test">この地点から開始</button><button type="button" data-go="title">戻る</button></nav>
     </section>
@@ -123,6 +132,7 @@
     <section class="panel spell-panel" id="spellRecords" aria-labelledby="spellTitle" hidden>
       <div class="eyebrow">EXTRA / SPELL RECORD</div><h2 id="spellTitle">スペルカード戦歴</h2>
       <div class="spell-filters">
+        <label>難易度<select id="spellDifficulty"><option value="normal">ノーマル</option><option value="easy">イージー</option><option value="hard">ハード</option></select></label>
         <label>記録<select id="spellMode"><option value="story">本編</option><option value="practice">練習（不死身オフ）</option></select></label>
         <label>機体<select id="spellShip"><option value="standard">標準型</option><option value="power">火力型</option><option value="photo">撮影型</option><option value="slash">居合型</option></select></label>
       </div>
@@ -154,6 +164,6 @@
     </section>
   </div>
 </main>
-<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="slash.js"></script><script src="game.js"></script>
+<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="slash.js"></script><script src="difficulty.js"></script><script src="game.js"></script>
 </body>
 </html>

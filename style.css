@@ -107,7 +107,9 @@ nav{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 
 /* Three loadouts; preserve the same horizontal pad order at every width. */
 #shipSelect{width:min(99%,850px)}
-.ship-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#shipSelect .ship-slash{--accent:#a2ffdc;border-color:#699f8d;border-top-color:var(--accent);background:radial-gradient(ellipse at 92% 0%,#3b805e60,transparent 68%),#1d333b}
+#shipSelect .ship-choice{padding-block:clamp(5px,1.08cqw,10px)}
+#shipSelect .ship-sigil{width:clamp(14px,3.6cqw,29px);height:clamp(14px,3.6cqw,29px)}
 #shipSelect .ship-photo{--accent:#a6d9ff;border-color:#778eaf;border-top-color:var(--accent);background:radial-gradient(ellipse at 92% 0%,#547bb764,transparent 66%),#202c48}
 .photo-help{color:#bce4ff;margin:1em 0 .25em;font-size:clamp(11px,2.25cqw,17px)}
 @container (max-width:480px){

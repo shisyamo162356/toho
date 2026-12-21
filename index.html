@@ -57,7 +57,7 @@
       <nav class="ship-grid" aria-label="自機タイプ">
         <button class="ship-choice ship-standard" type="button" data-go="ship-standard">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m21 4 8 13v17H13V17zM13 18h16m-13 13h10M21 34v5M21 4V1"/><path d="M9 30c-4-4 1-8 0-11m24 11c4-4-1-8 0-11" opacity=".6"/></svg></span>
-          <span class="ship-tag">01 / BALANCED</span><strong>スタンダード</strong>
+          <span class="ship-tag">01 / BALANCED · 判定 <span data-hit-size="standard"></span></span><strong>スタンダード</strong>
           <span class="ship-role">追尾と範囲攻撃を使い分ける</span>
           <span class="ship-line"><b>射撃</b> <span data-tech="standard.main"></span>｜<span data-tech="standard.options"></span></span>
           <span class="ship-line"><b>ボム</b> <span data-tech="standard.bomb"></span></span>
@@ -66,7 +66,7 @@
         </button>
         <button class="ship-choice ship-power" type="button" data-go="ship-power">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M5 10c4 4 28 4 32 0M8 15h26M9 23h24M13 16l-2 22m18-22 2 22M21 16v7"/><path d="M5 29h4m24 0h4m-18 1h4v7h-4z" opacity=".6"/></svg></span>
-          <span class="ship-tag">02 / FIREPOWER</span><strong>火力特化</strong>
+          <span class="ship-tag">02 / FIREPOWER · 判定 <span data-hit-size="power"></span></span><strong>火力特化</strong>
           <span class="ship-role">鈴を当て続け、約10秒で火力3倍</span>
           <span class="ship-line"><b>射撃</b> <span data-tech="power.main"></span>｜<span data-tech="power.options"></span></span>
           <span class="ship-line"><b>ボム</b> <span data-tech="power.bomb"></span>｜追尾札に変換</span>
@@ -75,11 +75,20 @@
         </button>
         <button class="ship-choice ship-photo" type="button" data-go="ship-photo">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M4 13h10l3-5h8l3 5h10v22H4z"/><circle cx="21" cy="24" r="7"/><path d="M31 17h3"/></svg></span>
-          <span class="ship-tag">03 / PHOTO</span><strong>撮影型</strong>
+          <span class="ship-tag">03 / PHOTO · 判定 <span data-hit-size="photo"></span></span><strong>撮影型</strong>
           <span class="ship-role">撮った弾幕で反撃する</span>
           <span class="ship-line"><b>撮影</b> <span data-tech="photo.main"></span>｜<span data-tech="photo.options"></span></span>
           <span class="ship-line"><b>特殊</b> <span data-tech="photo.bomb"></span>｜全画面撮影</span>
           <span class="ship-compact">撮影で反撃。100で全画面、150で自動撮影。</span>
+          <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
+        </button>
+        <button class="ship-choice ship-slash" type="button" data-go="ship-slash">
+          <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M4 17h21c9 0 10-10 4-10-4 0-5 3-5 4M3 23h31c8 0 7 11 0 11-3 0-5-2-5-4"/><path d="M8 29h12c5 0 6 6 1 7" opacity=".6"/></svg></span>
+          <span class="ship-tag">04 / IAI · 判定 <span data-hit-size="slash"></span></span><strong>居合型</strong>
+          <span class="ship-role">連れ火を引き連れ、風の刃を放つ</span>
+          <span class="ship-line"><b>射撃</b> <span data-tech="slash.main"></span>｜<span data-tech="slash.options"></span></span>
+          <span class="ship-line"><b>ボム</b> <span data-tech="slash.bomb"></span></span>
+          <span class="ship-compact">高速は追従射撃。低速＋ショットを溜めて離すと風の刃。</span>
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
       </nav>
@@ -93,10 +102,13 @@
     <section class="panel" id="help" hidden>
       <div class="eyebrow">FIELD NOTES</div><h2>遊び方</h2>
       <p>方向キーで移動、Zで鬼火、Shiftで低速・集中射撃。Xでボム、Escでポーズ。パッドの初期設定は左スティック／十字、A系でショット、LB系で低速、X系でボム。</p>
+      <p>低速中の赤い縁取りの白い芯が、自機の被弾判定です。機体選択の数値は判定の半径で、標準型が最大、居合型が最小です。標準型・火力型・居合型は、被弾直後の約0.13秒以内にボムを押すと、ボム1個でミスを回避できます。スペル取得は通常のボム使用と同じ扱いです。</p>
       <p>Pを集めて最大POWER 4。奇数ランタンは最寄りの敵を追う狐火、偶数ランタンは小爆発する鈴。低速中はランタンと射線が中央に寄ります。画面上方でアイテムを回収できます。</p>
-      <p>会話はZ（ショットボタン）かEnterで送れます。</p><p>残機2・ボム3で開始。スコアと中ボス突破で残機を最大3回追加。被弾で残機を1つ失い、0で終了。</p>
+      <p>会話はZ（ショットボタン）かEnterで送れます。</p><p>残機2・ボム3で開始。スコア・中ボス突破・グレイズ累計150／450で残機を1つ追加（全条件で合計最大3回）。被弾で残機を1つ失い、0で終了。</p>
       <h3 class="photo-help">技名</h3>
       <p>標準：<span data-tech="standard.main"></span>／<span data-tech="standard.options"></span>、<span data-tech="standard.bomb"></span>。<br>火力：<span data-tech="power.main"></span>／<span data-tech="power.options"></span>、<span data-tech="power.bomb"></span>。<br>撮影：<span data-tech="photo.main"></span>／<span data-tech="photo.options"></span>、<span data-tech="photo.bomb"></span>。</p>
+      <h3 class="photo-help">居合型の操作</h3>
+      <p>高速のZは<span data-tech="slash.main"></span>。POWERに応じて連れ火が移動の跡を追い、前へ撃ちます。低速＋ショットを約0.85秒長押しし、どちらかを離すと、風の妖術で広範囲を貫く刃「待宵一閃」を放ちます。POWERを拾うたび横幅と射程が伸びます。低速中は通常ショットが止まり、溜め切る前に離すと斬撃は出ません。ボムは風の刃を三度放つ<span data-tech="slash.bomb"></span>。</p>
       <h3 class="photo-help">撮影型の操作（通常ショットなし）</h3>
       <p><b>Z（ショット入力）</b>で撮影。長押し中は方向入力で撮影枠を動かせます。枠を構えている間は自機と敵弾がスローになります。離して撮影すると、ボスが枠に入らない場合も枠の中の弾は消えます。</p>
       <p><b>Shift＋Z</b>で高速巻き上げ。<b>X</b>は通常時に枠を回転、ゲージ満タン時に全画面撮影。<b>Shift＋X</b>は満タンでも枠を回転します。パッドも低速＋ボム入力で同じ操作です。</p>
@@ -112,7 +124,7 @@
       <div class="eyebrow">EXTRA / SPELL RECORD</div><h2 id="spellTitle">スペルカード戦歴</h2>
       <div class="spell-filters">
         <label>記録<select id="spellMode"><option value="story">本編</option><option value="practice">練習（不死身オフ）</option></select></label>
-        <label>機体<select id="spellShip"><option value="standard">標準型</option><option value="power">火力型</option><option value="photo">撮影型</option></select></label>
+        <label>機体<select id="spellShip"><option value="standard">標準型</option><option value="power">火力型</option><option value="photo">撮影型</option><option value="slash">居合型</option></select></label>
       </div>
       <p id="spellSummary" role="status"></p>
       <table class="spell-table"><thead><tr><th scope="col">スペルカード</th><th scope="col">取得 / 挑戦</th><th scope="col">最高 BONUS</th></tr></thead><tbody id="spellRows"></tbody></table>
@@ -142,6 +154,6 @@
     </section>
   </div>
 </main>
-<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="game.js"></script>
+<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="slash.js"></script><script src="game.js"></script>
 </body>
 </html>

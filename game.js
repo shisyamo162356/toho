@@ -4,7 +4,7 @@ const W=384,H=448,OX=16,OY=16,TAU=2*Math.PI,DT=1/120,CAP=2750;
 const screen=document.querySelector("#screen"),ctx=screen.getContext("2d"),overlay=document.querySelector("#menu");
 const $=id=>document.getElementById(id), menuIds=["boot","difficulty","shipSelect","settings","title","practice","config","help","pause","continueRun","ending","result","replays","spellRecords"];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,n)=>a+(b-a)*n;
-const PLAYER_HIT_BASE=2.12, DEATHBOMB_TICKS=16; // 8 frames at 60 Hz; simulation runs at 120 Hz.
+const PLAYER_HIT_BASE=2.12, GRAZE_MARGIN=13, DEATHBOMB_TICKS=16; // 8 frames at 60 Hz; simulation runs at 120 Hz.
 const PLAYER_HIT_RADII=Object.freeze({standard:PLAYER_HIT_BASE,power:1.90,photo:1.65,slash:1.40});
 const BASE_RATE=.05, FOX_RATE=.10, BELL_RATE=.49;
 const FULL_DPS=2*1.8/BASE_RATE+2*2.1/FOX_RATE+2*8.8/BELL_RATE;
@@ -345,7 +345,7 @@ function targets(){if(run.mem.cats)return run.mem.cats.filter(e=>e.hp>0&&e.damag
 function nearest(x,y,arr){let pick=null,score=Infinity;for(const e of arr){const d=(x-e.x)**2+(y-e.y)**2;if(d<score){score=d;pick=e}}return pick}
 function damage(e,n,source){
  if(!e||e.hp<=0)return;
- if(source==="bomb"&&run.step.name&&(e===run.boss||e.decoy)){
+ if(settings.difficulty!=="easy"&&source==="bomb"&&run.step.name&&(e===run.boss||e.decoy)){
   if((e.barrierUntil??0)<run.total+.10){e.barrierUntil=run.total+.34;}
   if((run.mem.barrierNote??0)<=run.total){run.mem.barrierNote=run.total+1.45;msg("BOMB BARRIER","#bdefff");tone(1570,702,.13,.11,"sine");}
   return;
@@ -619,7 +619,7 @@ function tickProjectiles(dt,S){
   const d=segment(p.x,p.y,beam.x1,beam.y1,lerp(beam.x1,beam.x2,n),lerp(beam.y1,beam.y2,n));
   const edge=beam.width*.38,r=edge+p.hitR;
   if(d<r*r&&p.inv<=0&&run.bomb<=0){getHit();if(run.hitPending||run.done||menu==="continueRun")return;break;}
-  if(!beam.grazed&&p.inv<=0&&d<(edge+PLAYER_HIT_BASE+10)**2)awardGraze(beam);
+  if(!beam.grazed&&p.inv<=0&&d<(edge+PLAYER_HIT_BASE+GRAZE_MARGIN)**2)awardGraze(beam);
  }
  run.beams=run.beams.filter(b=>b.age<b.warn+b.live+b.fade);
  const initial=run.bullets.slice();
@@ -628,7 +628,7 @@ function tickProjectiles(dt,S){
   if(b.update)b.update(b,S);if(b.dead)continue;
   if(b.curve){const a=b.curve*moveDt,c=Math.cos(a),s=Math.sin(a),vx=b.vx;b.vx=vx*c-b.vy*s;b.vy=vx*s+b.vy*c;}
   b.vx+=b.ax*moveDt;b.vy+=b.ay*moveDt;b.x+=b.vx*moveDt;b.y+=b.vy*moveDt;
-  const jumped=(run.mem.dignity&&DIGNITY.afterMove(b,ox,oy,S,run.mem.dignity))||DIFFICULTY.reflect(b,ox,oy,run.mem.relic,run.time);if(b.dead)continue;
+  const jumped=(run.mem.dignity&&DIGNITY.afterMove(b,ox,oy,S,run.mem.dignity))||DIFFICULTY.afterMove(b,ox,oy,S,run.mem.relic);if(b.dead)continue;
   if(!Number.isFinite(b.x+b.y)||b.age>b.life||(!b.keep&&(b.x<-90||b.x>W+90||b.y<-90||b.y>H+90))){b.dead=true;continue}
   if(b.harmless||b.active===false||b.age<(b.arm??.05)||run.donePhase)continue;
   if(ward>0&&segment(p.x,p.y,ox,oy,b.x,b.y)<(ward+(b.hitR??b.r))**2){
@@ -640,7 +640,7 @@ function tickProjectiles(dt,S){
   const d=swept?segment(p.x,p.y,ox,oy,b.x,b.y):(p.x-b.x)**2+(p.y-b.y)**2;
   const edge=b.hitR??b.r,radius=edge+p.hitR;
   if(d<radius*radius&&p.inv<=0&&run.bomb<=0){getHit();if(run.hitPending||run.done||menu==="continueRun")return;break}
-  if(!b.grazed&&p.inv<=0&&d<(edge+PLAYER_HIT_BASE+10)**2){awardGraze(b);if(run.graze%7===0)fx(p.x,p.y,"#c9fff5",2)}
+  if(!b.grazed&&p.inv<=0&&d<(edge+PLAYER_HIT_BASE+GRAZE_MARGIN)**2){awardGraze(b);if(run.graze%7===0)fx(p.x,p.y,"#c9fff5",2)}
  }
  if(run.bomb>0&&run.ship!=="power"){let i=0;for(const b of run.bullets)if(!b.dead&&i++%17===0&&i<360)fx(b.x,b.y,"#ffd792",1);run.bullets=[];}
  else run.bullets=run.bullets.filter(b=>!b.dead);
@@ -716,6 +716,10 @@ function simulate(dt,input,bombEdge){
    else if(phase.key==="frost"){tx=W/2;ty=75+4*Math.sin(q*2.0);b.dash=0;}
    else if(phase.key==="dignity"){const pos=run.mem.dignity.core.boss();tx=pos.x;ty=pos.y;grip=7;b.dash=.25;}
    else if(phase.key==="sheepLoom"||phase.key==="sheepHard"){tx=W/2+Math.sin(q*.93)*76;ty=91+Math.sin(q*1.45)*11;grip=4.5;b.dash=0;}
+   else if(DIFFICULTY.isSheep(phase.key)){
+    const calm=phase.key==="sheepKnotsHard"||phase.key==="sheepCountHard";
+    tx=W/2+Math.sin(q*(calm?.80:1.54))*(calm?29:64);ty=88+Math.sin(q*(calm?1.41:2.15))*(calm?7:16);grip=3.4;b.dash=0;
+   }
    else if(phase.key==="catDecoys"){tx=b.x;ty=b.y;grip=4;b.dash=0;}
    else if(phase.key==="orbitCat"){tx=W/2;ty=132;grip=4;b.dash=0;}
    else if(phase.key==="square"||phase.key==="scales"){tx=W/2;ty=89+3*Math.sin(q*1.8);b.dash=0;}
@@ -735,7 +739,7 @@ function simulate(dt,input,bombEdge){
    const ox=b.x,oy=b.y;if(b.freeze<=0){b.x=lerp(b.x,tx,dt*grip);b.y=lerp(b.y,ty,dt*grip);}else b.dash=0;
    b.dx=(b.x-ox)/dt;b.dy=(b.y-oy)/dt;b.bank=lerp(b.bank,clamp(b.dx/155,-1,1),dt*8);b.flash=Math.max(0,(b.flash??0)-dt);
    if(phase.key==="catDecoys")tickCats();
-   if(run.mem.dignity)DIGNITY.fire(getState(dt),run.mem.dignity);else if(phase.key==="sheepHard")DIFFICULTY.sheep(getState(dt));else PATTERNS.fire(phase.key,getState(dt));if(!run.mem.dignity&&!["catDecoys","sheepLoom","sheepFold","sheepHard"].includes(phase.key))upperPressure(dt);
+   if(run.mem.dignity)DIGNITY.fire(getState(dt),run.mem.dignity);else if(DIFFICULTY.isSheep(phase.key))DIFFICULTY.sheepPhase(phase.key,getState(dt));else PATTERNS.fire(phase.key,getState(dt));if(!run.mem.dignity&&!DIFFICULTY.isSheep(phase.key)&&!["catDecoys","sheepLoom","sheepFold"].includes(phase.key))upperPressure(dt);
    if(run.time>=(phase.time??45)-1e-6)endPhase(!phase.hp||phase.survive);
   }
  }
@@ -964,6 +968,7 @@ function viewport(t){
    circle(x,y,1.8,"#ecffff");ctx.restore();
   }
  }
+ if(!run.donePhase)DIFFICULTY.sheepArt(ctx,run.step.key,run.mem,run.time,W,H);
  for(const beam of run.beams)drawBeam(beam);
  if(run.items.length){for(const o of run.items){const c=o.kind==="power"||o.kind==="recoveryPower"?"#ff8c86":o.kind==="bomb"?"#85efc3":"#8dcaff";ctx.fillStyle=c;ctx.fillRect(o.x-4,o.y-4,8,8);ctx.fillStyle="#192039";ctx.fillRect(o.x-3,o.y-3,6,6);text(run.photo&&o.kind!=="point"?"F":o.kind==="power"||o.kind==="recoveryPower"?"P":o.kind==="bomb"?"B":"•",o.x,o.y+2.2,6,c,"monospace","center");}}
  for(const e of run.units){
@@ -994,6 +999,12 @@ function viewport(t){
  for(const b of run.bursts)SHIPS.drawBurst(ctx,b);
  if(run.slash)SLASH.paint(ctx,run,W,H);
  if(run.mem.relic&&!run.donePhase)DIFFICULTY.layer(ctx,run.mem.relic,run.time,W,H,ART.flame);
+ if(run.step.key==="sheepHard"&&!run.donePhase){
+  const echo=run.mem.sheepEcho,side=run.mem.sheepWeft;ctx.save();ctx.globalAlpha=.68;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  if(echo){ctx.strokeStyle="#ff9eb4";ctx.beginPath();ctx.moveTo(8,48);ctx.lineTo(echo.x-echo.gap,48);ctx.moveTo(echo.x+echo.gap,48);ctx.lineTo(W-8,48);ctx.stroke();}
+  if(side&&run.time-side.at<.6){const x=side.side>0?7:W-7;ctx.strokeStyle="#ffc887";ctx.beginPath();ctx.moveTo(x,80);ctx.lineTo(x,side.gap-36);ctx.moveTo(x,side.gap+36);ctx.lineTo(x,360);ctx.stroke();}
+  ctx.restore();
+ }
  if(run.mem.hardSeam&&run.time-run.mem.hardSeam.at<.55&&!run.donePhase){const m=run.mem.hardSeam,x=m.x+m.dx*(run.time-m.at);ctx.save();ctx.globalAlpha=.61;ctx.strokeStyle="#ffe4b5";ctx.setLineDash([4,4]);ctx.strokeRect(x-24,38,48,6);ctx.restore();}
  for(const b of run.bullets)drawBullet(b);
  for(const f of run.sparks){ctx.globalAlpha=1-f.age/f.life;circle(f.x,f.y,1.5,f.color)}ctx.globalAlpha=1;

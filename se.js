@@ -23,6 +23,7 @@ const lines={
 };
 const routeVoices={bait:"dart",trail:"mote",cross:"weave",fold:"mote",burst:"violet",gate:"stitch",weave:"weave",big:"cannon"};
 function voice(kind,phase,routeVoice){
+ if(kind==="relicBell")return "mote";if(kind==="relicSeed")return "luminous";
  if(kind==="pastureLight")return "luminous";
  if(["orb","sun"].includes(kind))return "cannon";
  if(kind==="wool")return "fleece";

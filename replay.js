@@ -2,6 +2,7 @@
 // Store the rendered run, not the inputs: replay never depends on later balance changes.
 const key="lantern-extra-replays", api={};
 let db,active=null,previewURL="",storeNotice="";
+api.localAudioNotice=()=>location.protocol==="file:"?"（ファイル直接起動はBGMの録音対象外。Live Server推奨）":"";
 const by=id=>document.getElementById(id);
 function open(){
  if(!db)db=new Promise((resolve,reject)=>{
@@ -19,7 +20,7 @@ async function tx(mode,op){
   t.oncomplete=()=>resolve(q.result);t.onabort=t.onerror=()=>reject(t.error||q.error);
  });
 }
-api.reason=()=>location.protocol==="file:"?"録画は Live Server などで開いたときに使えます。":typeof MediaRecorder!=="function"||!HTMLCanvasElement.prototype.captureStream?"このブラウザはゲーム画面の録画に対応していません。":"";
+api.reason=()=>typeof MediaRecorder!=="function"||!HTMLCanvasElement.prototype.captureStream?"このブラウザはゲーム画面の録画に対応していません。":"";
 api.start=audioTrack=>{
  api.stop(true);storeNotice=api.reason();if(storeNotice)return;
  const buffer=document.createElement("canvas");buffer.width=640;buffer.height=480;
@@ -55,7 +56,9 @@ api.stop=(discard=false)=>{
  a.discard=discard;
  if(a.rec.state!=="inactive"){try{a.rec.stop()}catch{a.canvasTrack.stop();a.resolve(null)}}
  if(discard)a.chunks=[];
- return a.done.then(blob=>{if(!blob&&!discard)storeNotice=a.error||"録画データを作れませんでした。";return blob});
+ let timer;
+ const timeout=new Promise(resolve=>{timer=setTimeout(()=>{a.canvasTrack.stop();a.error="録画の終了処理が応答しませんでした。";resolve(null)},6000)});
+ return Promise.race([a.done,timeout]).then(blob=>{clearTimeout(timer);if(!blob&&!discard)storeNotice=a.error||"録画データを作れませんでした。";return blob});
 };
 api.lastReason=()=>storeNotice;
 api.save=async(blob,details)=>{
@@ -64,7 +67,26 @@ api.save=async(blob,details)=>{
  await tx("readwrite",s=>s.add(row));return row;
 };
 api.rows=()=>tx("readonly",s=>s.getAll());
+// A previously saved normal/hard no-continue main CLEAR is valid evidence of the unlock.
+api.qualifiedClear=async mainLast=>{
+ const conn=await open();return new Promise((resolve,reject)=>{
+  const t=conn.transaction("runs","readonly"),q=t.objectStore("runs").openCursor();let qualified=false;
+  q.onsuccess=()=>{const c=q.result;if(!c)return;const v=c.value;
+   if(v.win===true&&v.practice===false&&!v.bonus&&v.phase===mainLast&&["normal","hard"].includes(v.difficulty)){qualified=true;return;}
+   c.continue();
+  };t.oncomplete=()=>resolve(qualified);t.onerror=t.onabort=()=>reject(t.error);
+ });
+};
 api.load=id=>tx("readonly",s=>s.get(id));
+api.rename=async(id,name)=>{
+ const conn=await open();
+ return new Promise((resolve,reject)=>{
+  const t=conn.transaction("runs","readwrite"),s=t.objectStore("runs"),q=s.get(id);let found=false;
+  q.onsuccess=()=>{const row=q.result;if(!row){t.abort();return}found=true;row.name=String(name??"").trim().slice(0,60);s.put(row);};
+  t.oncomplete=()=>resolve(found);t.onabort=t.onerror=()=>reject(t.error||new Error("missing replay"));
+ });
+};
+api.remove=id=>tx("readwrite",s=>s.delete(id));
 api.download=(blob,name)=>{
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name+(blob.type.includes("mp4")?".mp4":".webm");
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);

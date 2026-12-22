@@ -5,7 +5,7 @@ function read(){
  try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");if(v&&typeof v==="object"&&!Array.isArray(v))return v;}catch{}
  return memory;
 }
-const id=(key,ship,practice,d)=>[practice?"practice":"story",ship,key,...(d==="normal"?[]:[d])].join(":");
+const id=(key,ship,practice,d)=>[practice==="spell"?"spell":practice?"practice":"story",ship,key,...(d==="normal"?[]:[d])].join(":");
 const num=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 function get(key,ship,practice,d="normal",data=read()){
  const v=data[id(key,ship,practice,d)]??{};
@@ -23,5 +23,9 @@ function bonus(time,elapsed,survival){
  const left=Math.max(0,Math.min(1,1-elapsed/Math.max(1,time)));
  return 100*Math.floor(60+100*left);
 }
-window.CARDS=Object.freeze({get,write,bonus});
+const SHIPS=["standard","power","photo","slash"];
+const seenId=(key,d)=>"seen:"+d+":"+key;
+function seen(key,d="normal"){const data=read();return data[seenId(key,d)]===true||SHIPS.some(ship=>get(key,ship,false,d,data).tries>0);}
+function noteSeen(key,d="normal"){const data=read();if(data[seenId(key,d)]===true)return;data[seenId(key,d)]=true;memory=data;try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}}
+window.CARDS=Object.freeze({get,write,bonus,seen,noteSeen});
 })();

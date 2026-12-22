@@ -38,7 +38,7 @@ function shoot(run,st,sfx,baseRate){
  if(n>0&&p.bell<=1e-8){
   p.bell=.118;
   for(let i=0;i<n;i+=2){const [x,y]=option(run,i);st(x,y,UP,530,"powerBell",POWER_BELL_DAMAGE);}
-  sfx("bell");
+  // Bell jingle is played at impact by the projectile collision handler.
  }
  const gs=gates(run);
  if(gs.length&&s.fast<=1e-8){
@@ -55,6 +55,7 @@ function disk(ctx,x,y,r,col){ctx.beginPath();ctx.fillStyle=col;ctx.arc(x,y,r,0,T
 function arc(ctx,x,y,r,col,lw=1){ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.arc(x,y,r,0,TAU);ctx.stroke();}
 function polygon(ctx,coords,fill,stroke){ctx.beginPath();coords.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
 function sigil(ctx,x,y,r,t,color,line=1){
+ if(window.BULLET_ART?.seal(ctx,x,y,r*1.10,t,r>20?"ward":"focus",color,r>20?.72:.86))return;
  arc(ctx,x,y,r,color,line);arc(ctx,x,y,r*.83,color,.72);
  for(const k of [0,1])polygon(ctx,Array.from({length:3},(_,i)=>{const a=t+TAU*i/3+Math.PI*k;return [x+Math.cos(a)*r*.87,y+Math.sin(a)*r*.87]}),null,color);
 }
@@ -62,6 +63,7 @@ function decorate(ctx,run){
  const n=Math.min(4,Math.floor(run.power/20)),t=run.total;
  ctx.save();
  for(const [x,y] of gates(run)){
+  if(window.BULLET_ART?.option?.(ctx,"power_bomb",x,y,28,28,0,.93))continue;
   ctx.fillStyle="#65283f";ctx.fillRect(x-8,y-8,4,16);ctx.fillRect(x+4,y-8,4,16);
   ctx.fillStyle="#ef7f75";ctx.fillRect(x-11,y-10,22,3);ctx.fillRect(x-9,y-5,18,2);
   ctx.fillStyle="#fff0b2";ctx.fillRect(x-2,y-9,4,4);
@@ -93,6 +95,7 @@ function bullet(ctx,s,t){
 }
 function drawBurst(ctx,b){
  const q=clamp(b.age/b.life,0,1),r=b.r*(.19+.81*(1-(1-q)**3));ctx.save();ctx.globalAlpha=(1-q)**1.55;
+ window.BULLET_ART?.effect?.(ctx,"burst",b.x,b.y,r*2,Math.min(7,Math.floor(q*8)),.9);
  disk(ctx,b.x,b.y,r*.75,b.r===82?"#ffc28654":"#ffb74542");
  arc(ctx,b.x,b.y,r,"#ffe8a5",3*(1-q)+.5);
  arc(ctx,b.x,b.y,r*.69,"#ffa45e",2*(1-q)+.6);

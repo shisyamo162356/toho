@@ -303,20 +303,64 @@ const weavePhase=t=>.91*t+.0105*Math.min(t,42)**2+.882*Math.max(0,t-42);
           }
         }
       },.48);
-      // Leaves peel visibly from twigs between the shafts. They have a separate
-      // olive/teal silhouette and much slower, predictable side-to-side drift.
+      // The crown is built from the same collidable leaf bullets as the falling ones.
+      // Each cell follows its corresponding gap between the five light shafts.
+      const green=["#67b987","#88d59a","#55ac85","#b1d985","#7ed2ad","#9bc96d"];
+      const easy=S.difficulty==="easy";
+      if(!S.mem.canopySlots){
+        S.mem.canopySlots=[];
+        for(let group=0;group<6;group++){
+          const cols=group===0||group===5?2:4;
+          for(let row=0;row<6;row++)for(let col=0;col<cols;col++){
+            if(row===5&&cols===4&&(col===0||col===3))continue;
+            const index=group*31+row*5+col;
+            if(easy&&(row+col+group)%2)continue;
+            S.mem.canopySlots.push({group,row,col,cols,index,at:0});
+          }
+        }
+      }
+      const cells=S.mem.canopySlots;
+      const alive=new Set(S.bullets);
+      for(const cell of cells){
+        const {group,row,col,cols,index}=cell;
+        const lo=group===0?1:shafts[group-1].x+10,hi=group===5?W-1:shafts[group].x-10;
+        const u=(col+.5+(row%2?.11:-.11))/cols;
+        cell.x=mix(lo,hi,u)+Math.sin(S.t*.8+index*1.63)*1.4;
+        cell.y=12+row*11.7+Math.sin(index*2.13)*2.2+Math.sin(S.t*.72+index*.61)*1.65;
+        if(cell.b&&(cell.b.dead||!alive.has(cell.b))){cell.b=null;cell.at=Math.max(cell.at,S.t+.40+(index%6)*.07)}
+        if(!cell.b&&S.t>=cell.at&&!S.bombActive){
+          const c=green[(row+group+col*3)%green.length];
+          cell.b=S.shot(cell.x,cell.y,0,0,c,4.7,{kind:"leaf",hitR:2.65,arm:.35,harmless:true,active:false,life:Infinity,keep:true,crownLeaf:true,leafAngle:index*1.7,
+            update(b,N){
+              b.x=cell.x;b.y=cell.y;b.vx=b.vy=0;
+              b.leafAngle=index*1.7+Math.sin(N.t*1.12+index)*.18;
+              if(b.age>=.35){b.active=true;b.harmless=false;}
+            }
+          });
+        }
+      }
+      // Detach actual cells from the lower crown, preserving the original wave
+      // count, 0.29 sec pause, drift, falling speed, hit radius, and timing.
       every(S,"fallLeaves",mix(.60,.38,p),n=>{
         const order=[1,3,0,2,3,1,2,0],i=cycle(order,n),which=n%2===0?1:-1;
+        let released=0;
         for(let j=0;j<4+(p>.68);j++){
+          if(easy&&(j+n)%2)continue;
           const left=shafts[i],right=shafts[i+1],x=mix(left.x,right.x,.46)+j*9-13.5,y=mix(left.y,right.y,.45)-19+j*2;
-          const c=cycle(["#8be0ae","#bada79","#79d2ad","#c6e790"],n+j);
-          S.shot(x,y,DOWN,0,c,4.7,{kind:"leaf",hitR:2.65,arm:.32,life:15,update(b){
+          const pool=cells.filter(c=>c.group===i+1&&c.b&&!c.b.dead&&c.b.active);
+          const cell=pool.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+          if(!cell)continue;
+          const b=cell.b;cell.b=null;cell.at=S.t+.42+(j%3)*.12;
+          b.age=0;b.life=15;b.keep=false;b.arm=.32;b.crownLeaf=false;b.leafAngle=undefined;b.vx=b.vy=0;b.harmless=false;b.active=true;
+          b.update=function(b){
             if(b.age<.29)return;
             const t=b.age-.29;
             b.vx=which*mix(22,43,p)+38*Math.sin(t*2.6+j*.91+n%3);
             b.vy=mix(78,111,p)+Math.min(15,t*16)+j*3;
-          }});
+          };
+          released++;
         }
+        if(released)S.emit("leaf",mix(shafts[i].x,shafts[i+1].x,.5));
       },1.24);
     },
     paws(S){
@@ -660,7 +704,9 @@ const weavePhase=t=>.91*t+.0105*Math.min(t,42)**2+.882*Math.max(0,t-42);
         const u=clamp(a/z.meet,0,1),smooth=u*u*(3-2*u);
         return {x:z.x+(side===0?1:-1)*z.dir*z.offset*(1-smooth),r:mix(z.h0,z.h1,smooth)};
       };
-      every(S,"zipper",mix(1.66,1.47,heat),n=>{
+      // Accelerate the cadence as time or HP progresses, without altering the two converging openings.
+      const damageHeat=S.maxHp>0?clamp(1-S.hp/S.maxHp,0,1):0,pressure=Math.max(clamp(S.t/35,0,1),damageHeat);
+      every(S,"zipper",mix(1.66,.86,pressure),n=>{
         // The two openings disagree at first. Watch the colored stopper pairs:
         // the slow row gets caught and both teeth share ONE surviving slit.
         const order=[.29,.68,.42,.72,.46,.30,.61,.38,.70,.51];

@@ -6,7 +6,8 @@ try{const last=JSON.parse(localStorage.getItem(KEY));for(const k of Object.keys(
 const by=id=>document.getElementById(id), art=by("titleArt"), c=art.getContext("2d");
 const motion=matchMedia("(prefers-reduced-motion: reduce)");
 
-const hero=new Image();hero.src="art/dialogue-player.png";
+const hero=new Image();hero.src=window.LOCAL_ART?.["art/dialogue-player.png"]||"art/dialogue-player.png";
+const nightArt=new Image(),nightPath="art/lantern/ui/night.png";nightArt.src=window.LOCAL_ART?.[nightPath]||nightPath;
 const ink=document.createElement("canvas");let silhouetteReady=false;
 function prepareInk(){
  if(!hero.complete||!hero.naturalWidth||silhouetteReady)return;
@@ -60,6 +61,9 @@ function draw(now){
  if(art.width!==pw||art.height!==ph){art.width=pw;art.height=ph;}
  c.setTransform(pw/640,0,0,ph/480,0,0);c.imageSmoothingEnabled=false;
  const t=motion.matches?2:(now-entered)/1000;
+ const loaded=nightArt.complete&&nightArt.naturalWidth;
+ if(loaded){c.imageSmoothingEnabled=true;c.drawImage(nightArt,0,0,640,480);c.imageSmoothingEnabled=false;}
+ else{
  const night=c.createLinearGradient(0,0,0,480);
  night.addColorStop(0,"#070a19");night.addColorStop(.58,"#1c1836");night.addColorStop(1,"#191721");
  c.fillStyle=night;c.fillRect(0,0,640,480);
@@ -93,6 +97,7 @@ function draw(now){
   const x=(j*96.37+t*(6+j%4*3))%694-24,y=284+(j*41.1)%161+Math.sin(t*.6+j*4)*11;
   c.globalAlpha=.14+.24*(.5+.5*Math.sin(t*1.3+j));disc(x,y,1.9+j%3*.9,"#ffe0aa");c.globalAlpha=1;
  }
+ }
  if(shown==="title"){
   const appear=Math.min(1,Math.max(0,(t-.21)*2.05)),e=1-(1-appear)**3;
   const x=489+(1-e)*36,y=441+Math.sin(t*1.5)*1.8;
@@ -114,8 +119,7 @@ function draw(now){
  }
  const fog=c.createLinearGradient(0,0,640,0);fog.addColorStop(0,"#090a21ae");fog.addColorStop(.53,"#11102453");fog.addColorStop(1,"#0c0c2100");
  c.fillStyle=fog;c.fillRect(0,0,640,480);
- c.strokeStyle="#ddaf8270";c.lineWidth=.65;c.strokeRect(11.5,11.5,617,457);
- c.strokeStyle="#ba8b8170";c.strokeRect(15.5,15.5,609,449);
+
 }
 window.TITLE={screen(id){if(shown!==id){shown=id;entered=performance.now()}art.hidden=!["boot","title","practice","settings","config","help"].includes(id);},draw,sync,
  volume(k){return (v[k]??100)/100},reset(){for(const k of Object.keys(defaults))change(k,defaults[k])}};

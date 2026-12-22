@@ -8,7 +8,7 @@
   function make(w,h,paint) {
     const image = document.createElement('canvas');
     image.width=w; image.height=h;
-    const ctx = image.getContext('2d');
+    const ctx = image.getContext('2d',{willReadFrequently:true});
     const rect = (color,x,y,w,h) => {
       ctx.fillStyle=color; ctx.fillRect(x,y,w,h);
     };
@@ -368,5 +368,58 @@
   }
 
 
-  window.ART=Object.freeze({draw,portrait,flame});
+
+  // Route-only 4x4 sprite sheets. Existing player, sheep and cat sprites stay unchanged.
+  const routeSheets=Object.fromEntries(["moth","lamp","kite","wheel","carp","pillow","fan","hour"].map(kind=>{
+    const im=new Image(),path=(["carp","pillow","fan","hour"].includes(kind)?"art/flight/enemy/":"art/lantern/enemy/")+kind+".png";
+    im.src=window.LOCAL_ART?.[path]||path;
+    return [kind,im];
+  }));
+  function routeKind(e) {
+    if(e.artKind)return e.artKind;
+    if(e.big)return e.stage?"hour":"wheel";
+    // New route artwork uses existing attack and collision logic.
+    if(e.mode==="cross"&&e.i%2===0)return "carp";
+    if(e.mode==="fold"&&e.i%2===0)return "pillow";
+    if(e.mode==="weave"&&e.i%2===0)return "fan";
+    if(e.stage&&e.mode==="burst"&&e.i%3===0)return "hour";
+    if(e.mode==="bait"||e.mode==="trail")return "moth";
+    if(e.mode==="cross"||e.mode==="fold"||e.mode==="weave")return "kite";
+    return "lamp";
+  }
+  function routeReady(im){return im?.complete&&im.naturalWidth===192&&im.naturalHeight===192;}
+  function routeFrame(ctx,e,row,frame) {
+    const im=routeSheets[routeKind(e)];
+    if(!routeReady(im))return false;
+    // Blank 48px cell padding is part of the authored sheet. Render the
+    // core at the original roughly 22px / 30px collision silhouette scale.
+    const size=e.big?38:28,x=Math.round(e.x-size/2),y=Math.round(e.y-size/2);
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(im,frame*48,row*48,48,48,x,y,size,size);
+    ctx.restore();
+    return true;
+  }
+  function route(ctx,e,t=0) {
+    const moving=Math.abs(e.dx??0)+Math.abs(e.dy??0)>.03;
+    const age=Number.isFinite(e.age)?e.age:t;
+    // e.fire is the next existing gameplay shot. Recover the last shot time
+    // only for the artwork; no timing or unit state is changed here.
+    const interval={bait:.84,trail:1.20,cross:1.03,fold:1.12,burst:e.big?1.13:1.62,gate:1.92,weave:1.92}[e.mode]??1.92;
+    const initial=(e.big?.95:1.02)+(e.i??0)*.17;
+    const since=e.lastFire!==undefined?age-e.lastFire:e.fire>initial+.05?age-(e.fire-interval):Infinity;
+    const attack=since>=0&&since<4/12&&e.y>5&&e.y<300;
+    const fps=moving?12:8;
+    const frame=attack?Math.min(3,Math.floor(since*12)):Math.floor(age*fps)%4;
+    const row=attack?2:moving?1:0;
+    if(!routeFrame(ctx,e,row,Math.max(0,frame)))draw(ctx,e.mode==="cross"||e.mode==="fold"?"sugar":"minion",e.x,e.y,t,e.dx,e.dy);
+  }
+  function routeBreak(ctx,e){
+    if(!e.mode||!routeReady(routeSheets[routeKind(e)]))return false;
+    const frame=Math.floor(e.age*16);
+    if(frame<4)routeFrame(ctx,e,3,Math.max(0,frame));
+    return true;
+  }
+
+  window.ART=Object.freeze({draw,portrait,flame,route,routeBreak,routeKind});
 })();

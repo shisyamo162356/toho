@@ -54,6 +54,8 @@ window.addEventListener("keydown",e=>{
   return;
  }
  if(e.isTrusted){marked?.removeAttribute("data-pad-focus");marked=null;}
+ // Text fields (including Japanese IME composition) must never feed game/menu bindings.
+ if(e.isComposing||e.target?.matches?.("input[type=text],textarea,[contenteditable=true]"))return;
  // Let the browser operate form controls with its regular keyboard behavior.
  if(e.target?.matches?.("select,input")&&(e.code.startsWith("Arrow")||e.code==="Space"))return;
  if(!e.repeat)keys.add(e.code);
@@ -120,7 +122,7 @@ function navigate(m,pad,changed){
   u:dev(["b12","a1-"],"up")||!form&&keyOn("ArrowUp"), d:dev(["b13","a1+"],"down")||!form&&keyOn("ArrowDown"),
   l:dev(["b14","a0-"],"left")||!form&&keyOn("ArrowLeft"),r:dev(["b15","a0+"],"right")||!form&&keyOn("ArrowRight"),
   ok:dev(["b0"],"fire")||!form&&keyOn(binds.fire[0]),
-  back:dev(["b1"],"bomb")||keyOn(binds.bomb[0]),
+  back:dev(["b1"],"bomb")||!at?.matches?.("input[type=text]")&&keyOn(binds.bomb[0]),
   pause:dev(["b9"],"pause")||keyOn("Escape")||keyOn(binds.pause[0])
  };
  const old=oldNav, edge=k=>nav[k]&&!old[k];oldNav=nav;
@@ -134,7 +136,7 @@ function navigate(m,pad,changed){
    if(padUse)focus(active,true,false);
    active.click();
    const dest=window.GAME?.activeMenu();
-   if(dest&&dest!==m&&padUse)focus(menuNodes(dest)[0],true,false);
+   if(dest&&dest!==m&&padUse){const next=menuNodes(dest);focus(next.includes(document.activeElement)?document.activeElement:next[0],true,false);}
   }
   return;
  }

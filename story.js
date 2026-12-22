@@ -12,7 +12,7 @@ const chapters={
   ],
   [
    "sheep",
-   "まあ、ボクは吾輩と無関係じゃないけど……。"
+   "まあ、ボクはアイツと無関係じゃないけど……。"
   ],
   [
    "player",
@@ -20,7 +20,7 @@ const chapters={
   ],
   [
    "sheep",
-   "待て待て！　むしろ吾輩に用があるなら好都合なんだぞ！"
+   "待て待て！　むしろアイツに用があるなら好都合なんだぞ！"
   ],
   [
    "player",
@@ -38,7 +38,7 @@ const chapters={
  "sheepOut": [
   [
    "sheep",
-   "だから！　吾輩に動画を投稿させてほしいんだって！"
+   "だから！　アイツに動画を投稿させてほしいんだって！"
   ],
   [
    "player",
@@ -62,7 +62,7 @@ const chapters={
   ],
   [
    "sheep",
-   "とにかく頼んだぞ！\nあいつ、日が昇らなきゃ明日にならないとか言い出したんだ！"
+   "とにかく頼んだぞ！\nアイツ、日が昇らなきゃ明日にならないとか言い出したんだ！"
   ],
   [
    "player",
@@ -178,8 +178,35 @@ const audioRoot=new URL("audio/",document.currentScript.src);
 const tracks={title:"title",routeA:"route-a",sheep:"sheep",routeB:"route-b",cat:"cat",endBad:"ending-bad",endGood:"ending-good",endCredits:"ending-credits"};
 const names={title:"妄想Project第17弾です",routeA:"霧の冥界",sheep:"終わらぬ夜は38万キロ",routeB:"6面",cat:"6面ボス",endBad:"消えた博麗の巫女",endGood:"配信用エンディングテーマ",endCredits:"並行する古き良き時代　～ Contemporary Period"};
 const players={};let capture=null,desired=null,active=null,fade=.78;
-function wire(a){if(!capture||capture.seen.has(a))return;try{const src=capture.context.createMediaElementSource(a);src.connect(capture.context.destination);src.connect(capture.tap);capture.seen.add(a)}catch{}}
-function recordAudio(context,tap){if(capture||location.protocol==="file:")return;capture={context,tap,seen:new WeakSet()};Object.values(players).forEach(wire);}const blocked=new Set;
+function wire(a){
+ if(!capture||capture.nodes.has(a))return;
+ try{
+  // Tap the media stream without intercepting audible element playback.
+  const stream=a.captureStream?.()??a.mozCaptureStream?.();
+  if(stream){
+   const gain=capture.context.createGain();gain.gain.value=a.muted?0:a.volume;gain.connect(capture.tap);
+   let input=null;
+   const refresh=()=>{
+    input?.disconnect();input=null;
+    if(!stream.getAudioTracks().length)return;
+    try{input=capture.context.createMediaStreamSource(stream);input.connect(gain);}catch{}
+   };
+   stream.addEventListener("addtrack",refresh);stream.addEventListener("removetrack",refresh);
+   a.addEventListener("volumechange",()=>{gain.gain.value=a.muted?0:a.volume;});
+   capture.nodes.set(a,{stream,gain});refresh();return;
+  }
+  // Safari and other browsers without element capture use a same-origin
+  // source; keep file playback untouched where browser policy blocks it.
+  const src=capture.context.createMediaElementSource(a);
+  src.connect(capture.context.destination);src.connect(capture.tap);
+  capture.nodes.set(a,{src});
+ }catch{}
+}
+function recordAudio(context,tap){
+ if(capture||location.protocol==="file:")return;
+ capture={context,tap,nodes:new Map()};Object.values(players).forEach(wire);
+}
+const blocked=new Set;
 function get(id){
  if(!id||!tracks[id])return null;
  if(!players[id]){

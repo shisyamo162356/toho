@@ -2,7 +2,7 @@
 "use strict";
 const TAU=2*Math.PI, UP=-Math.PI/2, clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 const mix=(a,b,t)=>a+(b-a)*t, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const HAUNT_TIME=60, SWAPS=4, SWAP_PERIOD=15, COLLAPSE=HAUNT_TIME+SWAPS*SWAP_PERIOD, RELIC_TIME=COLLAPSE+30;
+const RELIC_TIME=180;
 const spells={
  sheep1:{key:"sheepHornsHard",label:"迷える子羊？ ハード通常1 / ほぐれ玉"},
  wool:{key:"sheepKnotsHard",label:"迷える子羊？ ハードスペル1",name:"毛糸符「結び目はほどけない」"},
@@ -10,11 +10,12 @@ const spells={
  pasture:{key:"sheepCountHard",label:"迷える子羊？ ハードスペル2",name:"夢羊「柵越しの数え歌」"},
  sheepFold:{key:"sheepGateHard",label:"迷える子羊？ ハード通常3 / 斜めの追い込み"},
  sheepLoom:{key:"sheepHard",label:"迷える子羊？ ハード・ラストスペル",name:"縫界「逃げ道まで縫い閉じて」"},
- dignity:{key:"relicHard",label:"吾輩 ハード・ラストスペル",name:"悪用厳禁【禁忌にして最強最悪の遺物】",hp:0,time:RELIC_TIME,survive:true}
+ catDecoys:{key:"quantumCat",label:"吾輩 ハードスペル7",name:"シュレディンガーの猫",hp:950,time:85},
+ dignity:{key:"relicHard",label:"吾輩 ハード・ラストスペル",name:"悪用厳禁【禁忌にして最強最悪の遺物】",hp:18000,time:RELIC_TIME,survive:true}
 };
 const mode=k=>["easy","normal","hard"].includes(k)?k:"normal";
 const labels={easy:"イージー",normal:"ノーマル",hard:"ハード"};
-const phase=(p,k)=>k==="hard"&&spells[p?.key]?{...p,...spells[p.key]}:p;
+const phase=(p,k)=>k==="easy"?EASY.phase(p):k==="hard"&&spells[p?.key]?{...p,...spells[p.key],...(p.key==="catDecoys"?{hp:Math.round(p.hp*1.18/10)*10}:null)}:p;
 function keepEasy(mem,key){
  const n=mem[key]??0;mem[key]=n+1;
  // Exactly one of each adjacent pair. Vary which one without using the game RNG.
@@ -223,284 +224,263 @@ function sheepArt(ctx,key,mem,t,W,H){
  rail(mem.sheepLow,true,H-13,"#b9ffdf",50);ctx.restore();
 }
 
-const create=()=>({stage:-1,swaps:0,wave:-1,called:false,ghosts:[],mirrors:[],nextGhost:0,nextRing:0,nextMirror:0,pulse:0,mirrorSeed:(Math.random()*4294967296)>>>0});
-function advanceStage(r,i,api){
+// The forbidden relic unlocks four concentric seals. Each seal changes the
+// *rule* by which its fragments travel; colours identify danger direction.
+const RELIC_STAGES=[0,45,90,135],RELIC_HEALTH=[1,.75,.50,.25];
+const RELIC_TITLES=["第一封印・契約","第二封印・反転","第三封印・時の返済","第四封印・破戒"];
+const create=()=>({stage:-1,stageStart:0,elapsed:0,swaps:0,mirrors:[],nodes:[],marks:[],pending:[],progress:0});
+function advanceStage(r,i,api,t){
  if(r.stage===i)return;
- r.stage=i;r.ghosts=[];r.mirrors=[];api.clear();
+ r.stage=i;r.stageStart=t;r.elapsed=0;r.mirrors=[];r.nodes=[];r.marks=[];r.pending=[];r.beats={};api.clear();
+ api.se("card"); 
 }
-const returns=[
- {kind:"relicGhost",color:"#f6a5ff",r:6.1,hitR:4.8,start:47,top:148,acc:28,turn:2.70,life:6.4},
- {kind:"ofuda",color:"#ff9dc2",r:5.5,hitR:4.0,start:55,top:173,acc:32,turn:2.18,life:6.0},
- {kind:"relicBell",color:"#ffcf7c",r:6.4,hitR:4.5,start:33,top:193,acc:41,turn:1.92,life:6.4},
- {kind:"hardKnife",color:"#93e4ff",r:5.5,hitR:3.8,start:65,top:188,acc:38,turn:1.77,life:5.8},
- {kind:"leaf",color:"#aaffbe",r:5.7,hitR:3.6,start:42,top:164,acc:29,turn:2.63,life:6.3},
- {kind:"routeGem",color:"#c9a5ff",r:5.5,hitR:4.0,start:62,top:185,acc:38,turn:2.38,life:5.8}
-];
-const ghostPatterns=[
- [[0,0,0]],
- [[-5,-.095,0],[5,.095,1]],
- [[-8,-.20,1],[8,.20,2]],
- [[-12,.075,0],[0,0,2],[12,-.075,3]],
- [[-13,-.25,4],[0,0,2],[13,.25,3]],
- [[-15,.24,1],[-5,-.06,5],[5,.06,2],[15,-.24,4]]
-];
-function haunt(S,r,api){
- const {boss:b,player:p,t,W,H,dt,shot,fx}=S;
- if(r.stage!==0){advanceStage(r,0,api);r.ghostTier=-1;r.ghostSide=p.y<160?1:-1;}
- const tier=clamp(Math.floor((t+1e-6)/10),0,5);
- if(tier!==r.ghostTier){r.ghostTier=tier;api.msg("鬼火返し  "+(tier+1)+" / 6","#bcffe5");}
- if(p.y<147)r.ghostSide=1;
- else if(p.y>205)r.ghostSide=-1;
- const side=r.ghostSide,tracked=r.ghosts.find(o=>o.wait<0&&o.y>b.y+22&&Math.abs(o.x-p.x)<63);
- const targetX=clamp(mix(p.x,tracked?.x??p.x,side<0?.56:.12)+Math.sin(t*1.19)*22,20,W-20);
- const targetY=clamp(p.y+side*(139+16*Math.sin(t*1.08)),42,H-29);
- b.dx=clamp((targetX-b.x)*4.9,-292,292);b.dy=clamp((targetY-b.y)*3.8,-224,224);
- b.x+=b.dx*dt;b.y+=b.dy*dt;b.bank=clamp(b.dx/198,-1,1);b.dash=clamp(Math.abs(b.dy)/265,0,.58);
- if(t>=r.nextGhost&&t<HAUNT_TIME-.20){
-  const n=r.ghostWave=(r.ghostWave??0)+1;
-  r.nextGhost=t+[.193,.174,.156,.141,.120,.108][tier];
-  const phase=tier?(n%2?1:-1)*(.02+tier*.012):0;
-  for(const [o,a,baseType] of ghostPatterns[tier]){
-   const type=n%3===0?(baseType+Math.floor(n/3))%(tier+1):baseType;
-   const heading=UP+a+phase,v=308+(n%3)*17+tier*7;
-   r.ghosts.push({x:clamp(p.x+o,5,W-5),y:Math.max(6,p.y-9),wait:-1,vx:Math.cos(heading)*v,vy:Math.sin(heading)*v,heading,type});
-  }
-  api.se("shot");
- }
- for(const g of r.ghosts){
-  if(g.wait<0){
-   const ox=g.x,oy=g.y;g.x+=g.vx*dt;g.y+=g.vy*dt;
-   if(g.x<4||g.x>W-4){g.x=clamp(g.x,4,W-4);g.vx=-g.vx;g.heading=Math.atan2(g.vy,g.vx);}
-   const cy=b.y+26;
-   if(oy>=cy&&g.y<cy&&Math.abs(mix(ox,g.x,(oy-cy)/(oy-g.y))-b.x)<27){
-    g.y=cy;g.wait=t+.60+g.type*.028;g.source="boss";fx(g.x,g.y,"#acfce2",2);
-   }else if(g.y<=6){
-    g.y=6;g.wait=t+.59+g.type*.028;g.source="ceiling";fx(g.x,g.y,"#c5c0ff",2);
+function pulse(r,key,u,first,period,fn){
+ const beat=r.beats[key]??(r.beats[key]={at:first,n:0});
+ if(u+1e-6<beat.at)return;
+ const n=beat.n++;beat.at=u+period;fn(n);
+}
+const jewel=["#fb94ad","#fce0a0","#97e9ef","#d4a0f7"];
+function fireFragment(S,x,y,a,speed,kind,color,rad,more={}){
+ return S.shot(x,y,a,speed,color,rad,{kind,hitR:Math.min(rad,4.65),life:6.5,...more});
+}
+function moveRelic(S,r){
+ const {W,H,boss:b,dt}=S;const u=r.elapsed,q=r.stage;
+ b.freeze=Math.max(0,(b.freeze??0)-dt);
+ b.moveAge=(b.moveAge??0)+(b.freeze>0?0:dt);
+ const age=b.moveAge;
+ // The relic pulls its keeper higher as it opens. A held position gives
+ // short windows for ordinary, focused, camera, and close-range attacks.
+ const x=W/2+[58,81,43,24][q]*Math.sin(age*[.54,.66,.39,.62][q]);
+ const y=90+[13,19,26,13][q]*Math.sin(age*[.83,.81,.58,.89][q]);
+ b.dx=clamp((x-b.x)*3.6,-135,135);b.dy=clamp((y-b.y)*3.1,-92,92);
+ b.x+=b.dx*dt;b.y+=b.dy*dt;b.bank=clamp(b.dx/115,-1,1);b.dash=q===3?.3:.12;
+}
+function contract(S,r,n,final=false){
+ const {W,H,boss:b,player:p,t}=S;
+ const base=Math.atan2(p.y-b.y,p.x-b.x);
+ const nodes=[{x:b.x-42,y:b.y+17,side:-1},{x:b.x+42,y:b.y+17,side:1}];
+ for(const node of nodes){
+  const {x,y,side}=node,rot=n*.29+side*.19;
+  r.nodes.push({x,y,rot,side,born:t,until:t+.70,color:side<0?jewel[0]:jewel[2]});
+  // A wreath of hand-written contracts. Every spoke is three connected
+  // tablets with a deliberately wide opening between adjacent spokes.
+  for(let j=0;j<(final?12:10);j++){
+   const a=j*TAU/(final?12:10)+rot;
+   const isBell=(j+n)%3===0;
+   for(let k=0;k<3;k++){
+    const rr=12+k*14,theta=a+k*side*.035;
+    const speed=(final?113:101)+k*13;
+    fireFragment(S,x+Math.cos(theta)*rr,y+Math.sin(theta)*rr,theta,speed,isBell?"relicBell":"ofuda",side<0?jewel[0]:jewel[2],isBell?6.7:5.7,{curve:side*.21});
    }
-  }else if(t>=g.wait){
-   const profile=returns[g.type],offset=Math.sin((g.x+g.wait*50)*.103)*(.05+g.type*.018);
-   let origin=Math.atan2(p.y-g.y,p.x-g.x)+offset;
-   if(g.source==="ceiling")origin=clamp(origin,.20,Math.PI-.20);
-   shot(g.x,g.y,origin,profile.start,profile.color,profile.r,{
-    kind:profile.kind,hitR:profile.hitR,life:profile.life,arm:.17,origin,ghostSource:g.source,ghostType:g.type,update(o,N){
-     const a=Math.atan2(o.vy,o.vx),target=Math.atan2(N.player.y-o.y,N.player.x-o.x);
-     const wobble=g.type===4?Math.sin(o.age*11)*.29:g.type===5?Math.sin(o.age*8.5)*.20:0;
-     const candidate=a+clamp(wrap(target+wobble-a),-N.dt*profile.turn,N.dt*profile.turn);
-     const next=o.origin+clamp(wrap(candidate-o.origin),-1.26,1.26);
-     const v=Math.min(profile.top,profile.start+o.age*profile.acc);
-     o.vx=Math.cos(next)*v;o.vy=Math.sin(next)*v;
+  }
+ }
+ // The signature is aimed exactly once. Move across the narrow group,
+ // rather than attempting to shake a continuously tracking attack.
+ for(let k=-1;k<=1;k++)for(let j=0;j<3;j++){
+  const a=base+k*.115;
+  fireFragment(S,b.x+Math.cos(a)*j*13,b.y+Math.sin(a)*j*13,a,160+j*15,"relicGhost",jewel[1],6.0,{life:4.6});
+ }
+}
+function mirrorCycle(S,r,n,final=false){
+ const {W,H,t}=S;
+ const side=n%2===0?1:-1;
+ const m={x:W*.50+side*(final?65:72),y:183,a:Math.PI/2+side*.37,len:116,born:t,live:t+.70,until:t+(final?3.0:3.65),id:1000+n+(final?10000:0)};
+ r.mirrors.push(m);
+ if(final){r.mirrors.push({...m,x:W-m.x,a:Math.PI-m.a,id:m.id+3000});}
+ // The two curtains cross at a known location and reflect as a single
+ // coherent brushstroke. Alternate which edge begins; diagonal is visible.
+ const x=side>0?-14:W+14,heading=side>0?.48:Math.PI-.48;
+ r.marks.push({type:"edge",x,y:66,born:t,until:t+.78,color:jewel[3]});
+ const rows=3;
+ for(let k=0;k<rows;k++)for(let j=0;j<11;j++){
+  const y=47+j*24+k*4;
+  if((j+n)%6===3)continue;
+  fireFragment(S,x+(side>0?-1:1)*k*22,y,heading,(final?128:138)+k*9,"ofuda",jewel[3],5.9,{life:5.9,mirrorable:true,mirrorHits:0,arm:.10});
+ }
+}
+function clockRelease(S,r,n,final=false){
+ const {W,H,t,boss:b}=S;const side=n%2?1:-1;
+ const x=final?W*(.5+side*.25):W*(.5+side*.27),y=final?156:126+n%3*24;
+ r.nodes.push({x,y,rot:0,side,born:t,until:t+2.75,color:jewel[1],clock:true});
+ const count=final?26:28;
+ // The original direction is remembered. The gems slow to a halt, glow
+ // gold for an entire beat, then repay the motion in reverse. They return
+ // towards their own origin rather than toward the player's current location.
+ for(let j=0;j<count;j++){
+  const a=n*.21+j*TAU/count;
+  for(let k=0;k<2;k++){
+   const speed=100+28*k, rr=11+k*18, wait=1.15+k*.16,release=wait+.62;
+   fireFragment(S,x+Math.cos(a)*rr,y+Math.sin(a)*rr,a,speed,"routeGem",jewel[2],5.65,{
+    life:4.55,clock:true,update(o,N){
+      let v,theta=a;
+      if(o.age<wait){v=speed*(1-o.age/wait);}
+      else if(o.age<release){v=0;o.color=jewel[1];o.kind="relicBell";}
+      else{v=Math.min(133,(o.age-release)*104);theta=a+Math.PI;o.color=jewel[0];o.kind="routeGem";}
+      o.vx=Math.cos(theta)*v;o.vy=Math.sin(theta)*v;
+      if(o.age>release&&Math.hypot(o.x-x,o.y-y)<13)o.dead=true;
     }
    });
-   g.y=-100;
-  }
- }
- r.ghosts=r.ghosts.filter(g=>g.y>=0);
-}
-const knifeNames=["収束の扇","左右の刃列","二重の渦","斜めの格子"];
-function knifePressure(S,r,n,u){
- const {W,H,t,shot,player:p}=S;
- const marks=[4.55,6.67,8.77,10.86,12.89],i=r.knifeBeat??0;
- if(i>=marks.length)return;
- if(!r.knifeNotice&&u>=marks[i]-.68){
-  const side=(i+n)%2,vertical=n===0||n===2&&i%2===1;
-  r.knifeNotice={index:i,side,vertical,gap:vertical?clamp(p.x+(side?43:-43),61,W-61):clamp(p.y+(side?37:-37),89,H-45),until:t+.78};
- }
- if(!r.knifeNotice||u<marks[i])return;
- const v=r.knifeNotice;r.knifeNotice=null;r.knifeBeat=i+1;
- const scale=n===2?.91:1,spd=(170+i*6)*scale,color=v.side?"#b5a9ff":"#ffb78c";
- if(v.vertical){
-  const top=true,axis=n===2?(v.side?.32:-.32):0;
-  for(let row=0;row<2;row++)for(let x=9+7*row;x<W;x+=16){
-   const gap=v.gap+(row?12:0)*(v.side?-1:1);
-   if(Math.abs(x-gap)<(i<2?36:31))continue;
-   shot(x,-12-row*29,Math.PI/2+axis,spd+row*14,color,5.3,{kind:"hardKnife",hitR:3.65,life:4.8,knifeExtra:n});
-  }
- }else{
-  const ox=v.side?W+15:-15,a=(v.side?Math.PI:0)+(n===3?(v.side?-.31:.31):0);
-  for(let row=0;row<2;row++)for(let y=42+8*row;y<H;y+=18){
-   const gap=v.gap+(row?16:0)*(v.side?-1:1);
-   if(Math.abs(y-gap)<(i<2?42:34))continue;
-   shot(ox+(v.side?1:-1)*row*31,y,a,spd+row*16,color,5.2,{kind:"hardKnife",hitR:3.65,life:4.8,knifeExtra:n});
   }
  }
 }
-function knife(S,r,api){
- const {t,W,H,boss:b,player:p,shot,fx,dt}=S;
- advanceStage(r,1,api);
- const elapsed=t-HAUNT_TIME,n=clamp(Math.floor(elapsed/SWAP_PERIOD),0,SWAPS-1),u=elapsed-n*SWAP_PERIOD;
- if(r.wave!==n){
-  r.wave=n;r.called=false;r.swapped=false;r.knifeNotice=null;r.knifeBeat=0;api.clear();
-  const ax=[W*.5,W*.29,W*.71,W*.5][n],ay=[136,167,149,187][n];r.mark={x:ax,y:ay};
-  api.msg("逆転 "+(n+1)+" / 4・"+knifeNames[n],"#ffc5e0");
- }
- if(!r.swapped){
-  b.dx=(r.mark.x-b.x)*Math.min(5,1/dt);b.dy=(r.mark.y-b.y)*Math.min(5,1/dt);
-  b.x+=b.dx*dt;b.y+=b.dy*dt;b.bank=clamp(b.dx/170,-1,1);
- }
- if(u>=1.12&&!r.called){
-  r.called=true;const x=r.mark.x,y=r.mark.y;
-  const emit=(ox,oy,tx,ty,travel,color)=>{const a=Math.atan2(ty-oy,tx-ox),v=Math.hypot(tx-ox,ty-oy)/travel;if(v>0.1)shot(ox,oy,a,v,color,5.2,{kind:"hardKnife",hitR:3.8,life:7.7,keep:true});};
-  if(n===0){
-   // Collapse into the swap point; step across the gap between broad fans.
-   for(const side of [-1,1])for(let j=0;j<13;j++){const a=UP+side*(.32+j*.068),d=232+j%3*38;emit(x+Math.cos(a)*d,y+Math.sin(a)*d,x,y,3.35+j%3*.24,side<0?"#ff9dca":"#ffc292");}
-   for(let j=0;j<9;j++){const a=.52+j*.26;emit(x+Math.cos(a)*230,y+Math.sin(a)*230,x,y,4.33,"#cea6ff");}
-  }else if(n===1){
-   // Left, then right; the circulating gap rises as the rows cross.
-   for(const side of [-1,1])for(let z=0;z<3;z++)for(let j=-6;j<=6;j++){
-    if(Math.abs(j-(side<0?z-1:2-z))<=1)continue;
-    const yy=y+j*14,ox=side<0?-28-z*19:W+28+z*19;
-    emit(ox,yy+(side<0?18:-18),x+side*68,yy,3.37+z*.36+(side>0?.56:0),side<0?"#79ddff":"#ffadcf");
-   }
-  }else if(n===2){
-   // Two rotating rings with displaced openings.
-   for(let z=0;z<3;z++)for(let j=0;j<22;j++){
-    if((j+2*z)%11<2)continue;
-    const a=j*TAU/22+z*.24,d=131+z*44;
-    emit(x+Math.cos(a)*d,y+Math.sin(a)*d,x+Math.cos(a+Math.PI/2)*18,y+Math.sin(a+Math.PI/2)*18,3.15+z*.58,z%2?"#e9a9ff":"#fbc57d");
-   }
-  }else{
-   // Crossed diagonal shutters with offset gaps.
-   for(const side of [-1,1])for(let z=0;z<4;z++)for(let j=-7;j<=7;j++){
-    if(Math.abs(j-(z%2===0?-2:2))<=1)continue;
-    const shift=j*15,d=190+z*21,yy=y+shift;
-    emit(x+d*side,yy-d*.72,x-49*side,yy+48,3.22+z*.43+(side===1?.28:0),side===1?"#f58ee4":"#74f0df");
+// Third seal: a clock face rises from beyond the lower border, then
+// retraces itself. Warning appears before any live projectile is emitted.
+// The three origins alternate; bottom-left, centre and bottom-right all
+// become dangerous in a predictable sequence, not by tracking the player.
+function underClock(S,r,n){
+ const {W,H,t}=S,x=W*[.22,.74,.5,.26,.78,.5][n%6],y=H+35;
+ r.marks.push({type:"clockEdge",x,y:H-7,born:t,until:t+.92,color:jewel[2]});
+ r.nodes.push({x,y:H+7,rot:0,side:1,born:t,until:t+3.0,color:jewel[1],clock:true});
+ r.pending.push({at:t+.92,emit:()=>{
+  for(let k=0;k<2;k++){
+   const count=13,speed=153+k*29,wait=1.48+k*.22,release=wait+.65;
+   for(let j=0;j<count;j++){
+    const a=Math.PI+.14+j*(Math.PI-.28)/(count-1)+(k-.5)*.052,rr=8+k*12;
+    fireFragment(S,x+Math.cos(a)*rr,y+Math.sin(a)*rr,a,speed,"routeGem",k?jewel[3]:jewel[2],5.85,{
+     life:5.35,clock:true,bottomClock:true,update(o,N){
+      let v,theta=a;
+      if(o.age<wait){v=speed*(1-o.age/wait);}
+      else if(o.age<release){v=0;o.color=jewel[1];o.kind="relicBell";}
+      else{v=Math.min(157,(o.age-release)*121);theta=a+Math.PI;o.color=jewel[0];o.kind="routeGem";}
+      o.vx=Math.cos(theta)*v;o.vy=Math.sin(theta)*v;
+      if(o.age>release&&o.y>H+42)o.dead=true;
+     }});
    }
   }
- }
- if(u>=2.8&&!r.swapped){
-  r.swapped=true;r.swaps++;
-  const px=p.x,py=p.y;p.x=clamp(b.x,9,W-9);p.y=clamp(b.y,30,H-14);
-  b.x=px;b.y=py;b.dx=b.dy=b.bank=0;b.dash=.65;
-  r.swapFlash=t;api.se("card");fx(p.x,p.y,"#a9fbff",12);fx(b.x,b.y,"#ffadc9",12);
- }
- if(r.swapped){b.dash=Math.max(0,b.dash-dt*2);knifePressure(S,r,n,u);}
+ }});
 }
-const ROOT_SPEED=82, EVO_EDGE=11, MIRROR_LIMIT=3;
-const skins=[
- {kind:"relicSeed",color:"#adf5f1",r:5.5,hitR:3.45},
- {kind:"ofuda",color:"#f5a8d0",r:5.3,hitR:3.5},
- {kind:"relicBell",color:"#ffd478",r:6.6,hitR:4.1}
-];
-function evolvedShot(shot,x,y,a,v,form,history=null,edge=null){
- const look=skins[form];
- return shot(x,y,a,v,look.color,look.r,{kind:look.kind,hitR:look.hitR,life:Infinity,keep:true,
-  evo:form,edge,mirrorHistory:history?new Set(history):null});
-}
-function collapse(S,r,api){
- const {t,W,H,boss:b,shot,dt}=S;
- if(r.stage!==2){advanceStage(r,2,api);r.nextMirror=COLLAPSE+15;r.nextRing=t+.58;api.msg("鏡界崩壊  /  30秒","#f4b3ec");}
- const u=clamp((t-COLLAPSE)/30,0,1);
- const rand=()=>{r.mirrorSeed=(Math.imul(r.mirrorSeed,1664525)+1013904223)>>>0;return r.mirrorSeed/4294967296;};
- b.dx=(W/2-b.x)*dt*5;b.dy=(H*.49-b.y)*dt*5;b.x+=b.dx;b.y+=b.dy;b.bank=0;b.dash=.17;
- r.mirrors=r.mirrors.filter(m=>t<m.until);
- if(t>=r.nextMirror-1e-7){
-  const q=clamp((u-.5)*2,0,1);
-  r.nextMirror=t+mix(2.45,.92,q);
-  if(!r.welcomedMirror){r.welcomedMirror=true;api.msg("逆転の鏡  /  進化を巻き戻す","#d2bbff");}
-  const n=q>.70&&rand()<.40?2:1;
-  for(let i=0;i<n&&r.mirrors.length<MIRROR_LIMIT;i++){
-   const a=rand()*TAU,x=29+rand()*(W-58),y=63+rand()*(H-103),len=53+rand()*93;
-   r.mirrors.push({x,y,a,len,born:t,live:t+.57,until:t+mix(1.9,2.8,q),id:++r.pulse});
+
+function keys(S,r,n,final=false){
+ const {W,H,t,boss:b}=S,side=n%2?1:-1;
+ const top=n%4<2;
+ // A pair of interlocking keys slots into the screen. The teeth are
+ // aligned into lanes, never a random carpet; the openings alternate.
+ const from=top?-15:H+15,theta=top?Math.PI/2:-Math.PI/2, gap=W*(n%3===0?.28:n%3===1?.5:.72);
+ r.marks.push({type:"gate",x:gap,y:top?68:H-9,born:t,until:t+.88,color:jewel[1]});
+ r.pending.push({at:t+.83,emit:()=>{
+ for(let row=0;row<3;row++){
+  for(let x=12;x<W;x+=19){
+   if(Math.abs(x-gap-row*side*8)<(final?51:55))continue;
+   fireFragment(S,x,from+(top?-1:1)*row*28,theta+side*.09,133+row*11,"hardKnife",jewel[1],6.05,{life:5.3});
   }
  }
- if(t>=r.nextRing){
-  const spin=(t-COLLAPSE)*.61;
-  r.nextRing=t+mix(1.34,1.16,u);
-  for(let j=0;j<8;j++)evolvedShot(shot,b.x,b.y,spin+j*TAU/8,ROOT_SPEED,0);
- }
+ }});
+}
+function collapse(S,r){
+ const {t}=S,u=r.elapsed;
+ // Never simultaneously start all three attacks; their offset cycles give
+ // a recognisable cadence even while earlier volleys are still alive.
+ pulse(r,"contract",u,.88,1.68,n=>contract(S,r,n,true));
+ pulse(r,"mirrors",u,1.72,3.6,n=>mirrorCycle(S,r,n,true));
+ pulse(r,"clock",u,3.15,3.6,n=>clockRelease(S,r,n,true));
+ pulse(r,"keys",u,2.47,3.6,n=>keys(S,r,n,true));
 }
 function relic(S,r,api){
- if(S.t<HAUNT_TIME-1e-6)haunt(S,r,api);
- else if(S.t<COLLAPSE-1e-6)knife(S,r,api);
- else collapse(S,r,api);
+ const {t,hp,maxHp}=S;
+ const byTime=t>=135?3:t>=90?2:t>=45?1:0;
+ const f=maxHp>0?hp/maxHp:1,byHp=f<=.25?3:f<=.5?2:f<=.75?1:0;
+ // Time and damage both break the same seals. Preserve order even for
+ // an unusually fast attacker (minimum two seconds between seals).
+ const desired=Math.max(byTime,byHp);
+ const stage=r.stage<0?0:Math.max(r.stage,Math.min(desired,r.stage+(t-r.stageStart>=2?1:0)));
+ if(stage!==r.stage)advanceStage(r,stage,api,t);
+ r.elapsed=t-r.stageStart;r.progress=clamp(Math.max(t/180,1-f),0,1);
+ moveRelic(S,r);
+ r.nodes=r.nodes.filter(x=>t<x.until);
+ r.marks=r.marks.filter(x=>t<x.until);
+ r.mirrors=r.mirrors.filter(x=>t<x.until);
+ for(const p of r.pending)if(t>=p.at)p.emit();r.pending=r.pending.filter(p=>t<p.at);
+ const u=r.elapsed;
+ if(r.stage===0){
+  pulse(r,"contract",u,.80,2.0,n=>contract(S,r,n));
+  pulse(r,"keys",u,3.0,5.0,n=>keys(S,r,n));
+ }else if(r.stage===1){
+  pulse(r,"mirror",u,.60,2.95,n=>mirrorCycle(S,r,n));
+  pulse(r,"contract",u,1.9,3.0,n=>contract(S,r,n,true));
+  pulse(r,"keys",u,2.7,5.9,n=>keys(S,r,n,true));
+ }else if(r.stage===2){
+  pulse(r,"clock",u,.75,2.75,n=>clockRelease(S,r,n));
+  pulse(r,"underClock",u,1.40,3.05,n=>underClock(S,r,n));
+  pulse(r,"keys",u,1.8,3.7,n=>keys(S,r,n));
+  pulse(r,"contract",u,3.2,5.5,n=>contract(S,r,n,true));
+ }else collapse(S,r);
 }
 function afterMove(b,x,y,S,r){
- if(b.evo==null||!r||r.stage!==2)return false;
- const {W,H,t,shot,fx}=S;
- const edgeDist=[-b.x,b.x-W,-b.y,b.y-H],edge=edgeDist.indexOf(Math.max(...edgeDist));
- // Give a new form room to enter before checking mirrors or the next exit.
- if(b.edge!==null){if(Math.max(...edgeDist)<=0)b.edge=null;else return false;}
- if(t>=(b.reverseLock??0))for(const m of r.mirrors){
-  if(t<m.live||b.mirrorHistory?.has(m.id))continue;
+ if(!r||!b.mirrorable||b.mirrorHits>=1)return false;
+ for(const m of r.mirrors){
+  if(S.t<m.live)continue;
   const c=Math.cos(m.a),s=Math.sin(m.a);
   const d0=(x-m.x)*(-s)+(y-m.y)*c,d1=(b.x-m.x)*(-s)+(b.y-m.y)*c;
-  if(!(d0*d1<0||d0!==0&&d1===0))continue;
+  if(d0*d1>0||Math.abs(d0-d1)<1e-7)continue;
   const u=d0/(d0-d1),cx=mix(x,b.x,u),cy=mix(y,b.y,u);
-  if(cx<0||cx>W||cy<0||cy>H||Math.abs((cx-m.x)*c+(cy-m.y)*s)>m.len)continue;
-  (b.mirrorHistory??=new Set()).add(m.id);
-  const a=Math.atan2(-b.vy,-b.vx);
-  b.vx=Math.cos(a)*ROOT_SPEED;b.vy=Math.sin(a)*ROOT_SPEED;
-  b.x=cx+Math.cos(a)*.28;b.y=cy+Math.sin(a)*.28;
-  b.evo=0;Object.assign(b,skins[0]);b.reverseLock=t+.16;
-  fx(cx,cy,"#c0fff3",2);return true;
- }
- if(edgeDist[edge]<EVO_EDGE)return false;
- b.dead=true;
- if(b.evo>=2)return false;
- const next=b.evo+1,inward=[0,Math.PI,Math.PI/2,UP][edge];
- const sideways=edge<2,px=sideways?(edge===0?-EVO_EDGE:W+EVO_EDGE):clamp(b.x,25,W-25);
- const py=sideways?clamp(b.y,25,H-25):(edge===2?-EVO_EDGE:H+EVO_EDGE);
- // No player tracking: the outgoing tangential speed biases where the next fan bends inward.
- const tan=sideways?b.vy:b.vx,sign=edge===1||edge===2?-1:1;
- const aim=inward+sign*clamp(tan/240,-.29,.29);
- const spread=next===1?[-.44,0,.44]:[-.28,.28],offset=next===1?9:7;
- for(let j=0;j<spread.length;j++){
-  const k=(j-(spread.length-1)/2)*offset;
-  const sx=px+(sideways?0:k),sy=py+(sideways?k:0);
-  evolvedShot(shot,sx,sy,aim+spread[j],next===1?104+j%2*7:129+j*10,next,b.mirrorHistory,edge);
+  if(cx<0||cx>S.W||cy<0||cy>S.H||Math.abs((cx-m.x)*c+(cy-m.y)*s)>m.len)continue;
+  const dot=b.vx*(-s)+b.vy*c; b.vx+=2*dot*s;b.vy-=2*dot*c;
+  b.x=cx;b.y=cy;b.color=jewel[1];b.kind="relicBell";b.mirrorHits++;
+  S.fx(cx,cy,jewel[1],2);return true;
  }
  return false;
 }
 function reduced(){return matchMedia("(prefers-reduced-motion: reduce)").matches;}
 function shake(r,t){
- const n=r?.stage===2?clamp((t-COLLAPSE)/30,0,1):0;
- return reduced()||!n?[0,0]:[Math.sin(t*35)*n*5.2,Math.cos(t*28)*n*4];
+ const n=r?.stage===3?clamp(r.elapsed/45,0,1):0;
+ return reduced()||!n?[0,0]:[Math.sin(t*33)*n*3.6,Math.cos(t*27)*n*2.7];
 }
 function bg(ctx,r,t,W,H){
- if(r?.stage!==2)return;
- const q=clamp((t-COLLAPSE)/30,0,1),h=(t*54)%360;
- ctx.save();ctx.globalAlpha=.12+q*.28;ctx.fillStyle="hsl("+h+" 68% 29%)";ctx.fillRect(0,0,W,H);
- for(let i=0;i<14;i++){
-  const a=i*TAU/14+t*.09,k=38+((i*53+t*102)%200);
-  ctx.strokeStyle="hsl("+((h+i*23)%360)+" 90% 63%)";
-  ctx.lineWidth=i%3+1;ctx.beginPath();ctx.moveTo(W/2+Math.cos(a)*k,H/2+Math.sin(a)*k);
-  ctx.lineTo(W/2+Math.cos(a+.18)*k*1.38,H/2+Math.sin(a+.18)*k*1.38);ctx.lineTo(W/2+Math.cos(a-.08)*k*2.7,H/2+Math.sin(a-.08)*k*2.7);ctx.stroke();
+ if(!r||r.stage<0)return;
+ const q=r.stage,progress=r.progress;
+ ctx.save();ctx.fillStyle=["#2e12482b","#122e4930","#391c292a","#48173538"][q];ctx.fillRect(0,0,W,H);
+ // Four nested concentric seals, one opening at each threshold.
+ ctx.translate(W/2,H*.45);
+ for(let i=0;i<4;i++){
+  const rad=57+i*37, active=i<=q;
+  ctx.globalAlpha=active?.22:.09;
+  ctx.strokeStyle=active?jewel[(i+q)%4]:"#dcc7c2";ctx.lineWidth=active?1.4:.8;
+  ctx.setLineDash(active?[16+i*3,7]:[3,8]);ctx.lineDashOffset=t*(i%2?7:-7);
+  ctx.beginPath();ctx.arc(0,0,rad,0,TAU);ctx.stroke();
+  for(let n=0;n<8;n++){
+   const a=n*TAU/8+(i%2?1:-1)*t*.045;
+   ctx.save();ctx.translate(Math.cos(a)*rad,Math.sin(a)*rad);ctx.rotate(a);
+   ctx.strokeRect(-4,-3,8,6);ctx.restore();
+  }
+ }
+ ctx.setLineDash([]);ctx.globalAlpha=.11+progress*.08;
+ for(let j=0;j<12;j++){
+  const a=j*TAU/12+t*.025;ctx.strokeStyle=jewel[j%4];
+  ctx.beginPath();ctx.moveTo(Math.cos(a)*52,Math.sin(a)*52);ctx.lineTo(Math.cos(a+.15)*320,Math.sin(a+.15)*320);ctx.stroke();
  }
  ctx.restore();
 }
-function layer(ctx,r,t,W,H,flame){
- if(!r)return;
+function layer(ctx,r,t,W,H){
+ if(!r||r.stage<0)return;
  ctx.save();
- if(r.stage===0){
-  for(const g of r.ghosts){
-   if(g.wait>=0){
-    ctx.strokeStyle=g.source==="ceiling"?"#a8c8ff":"#c2ffe1aa";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(g.x,g.y,6+((g.wait-t)*10),0,TAU);ctx.stroke();
-   }
-   flame?.(ctx,g.x,g.y,t,g.type%2?"fox":"flame",g.heading);
-  }
- }else if(r.stage===1&&r.mark){
-  if(!r.swapped){
-   const x=r.mark.x,y=r.mark.y,a=17+(1+Math.sin(t*8))*4;
-   ctx.strokeStyle="#c8f5f4aa";ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(x,y,a,0,TAU);ctx.stroke();ctx.setLineDash([]);
-  }
-  const k=r.knifeNotice;
-  if(k){
-   ctx.strokeStyle="#e6bdffb5";ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
-   if(k.vertical){const y=32;ctx.moveTo(4,y);ctx.lineTo(k.gap-35,y);ctx.moveTo(k.gap+35,y);ctx.lineTo(W-4,y);}
-   else{const x=k.side?W-8:8;ctx.moveTo(x,42);ctx.lineTo(x,k.gap-37);ctx.moveTo(x,k.gap+37);ctx.lineTo(x,H-10);}
-   ctx.stroke();ctx.setLineDash([]);
-  }
-  const since=t-(r.swapFlash??-5);
-  if(since<.25&&!reduced()){ctx.fillStyle="rgba(188,205,255,"+(.22*(1-since/.25))+")";ctx.fillRect(0,0,W,H);}
- }else for(const m of r.mirrors){
+ // This seal counter belongs to the spell, not to the general toast UI.
+ ctx.textAlign="left";ctx.font="bold 10px Yu Mincho";ctx.fillStyle="#ffe5bf";
+ ctx.globalAlpha=.82;ctx.fillText(RELIC_TITLES[r.stage],10,42);ctx.globalAlpha=1;
+ for(let i=0;i<4;i++){ctx.strokeStyle=jewel[i];ctx.fillStyle=jewel[i];ctx.lineWidth=.9;ctx.strokeRect(12+i*13,49,8,8);if(i<=r.stage)ctx.fillRect(14+i*13,51,4,4);}
+ for(const node of r.nodes){
+  const f=(t-node.born)/(node.until-node.born);
+  ctx.save();ctx.translate(node.x,node.y);ctx.rotate(node.clock?-f*TAU:node.rot+node.side*f*.34);ctx.globalAlpha=.52*(1-f*.7);ctx.strokeStyle=node.color;ctx.lineWidth=1.2;
+  for(const radius of [20,27]){ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.stroke();}
+  for(let i=0;i<(node.clock?12:6);i++){const a=i*TAU/(node.clock?12:6);ctx.beginPath();ctx.moveTo(Math.cos(a)*22,Math.sin(a)*22);ctx.lineTo(Math.cos(a)*27,Math.sin(a)*27);ctx.stroke();}
+  if(node.clock){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-18);ctx.moveTo(0,0);ctx.lineTo(11,4);ctx.stroke();}
+  ctx.restore();
+ }
+ for(const m of r.mirrors){
   const c=Math.cos(m.a)*m.len,s=Math.sin(m.a)*m.len,live=t>=m.live;
-  ctx.setLineDash(live?[]:[4,6]);ctx.lineCap="round";
-  for(const [w,color] of [[live?7:2,live?"#cb8fff51":"#e0b2ed79"],[1,live?"#f3daff":"#dfc3ff"]]){
-   ctx.beginPath();ctx.moveTo(m.x-c,m.y-s);ctx.lineTo(m.x+c,m.y+s);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();
+  ctx.setLineDash(live?[]:[5,8]);ctx.lineCap="round";
+  for(const [w,col] of [[live?6:2,live?"#caa6ff55":"#e0c7ff90"],[1.3,live?"#fff3ce":"#d5b4ff"]]){
+   ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(m.x-c,m.y-s);ctx.lineTo(m.x+c,m.y+s);ctx.stroke();
   }
+ }
+ ctx.setLineDash([4,6]);ctx.lineWidth=1.3;
+ for(const m of r.marks){ctx.strokeStyle=m.color;ctx.globalAlpha=.7*(1-(t-m.born)/(m.until-m.born));ctx.beginPath();
+  if(m.type==="gate"){ctx.moveTo(6,m.y);ctx.lineTo(m.x-50,m.y);ctx.moveTo(m.x+50,m.y);ctx.lineTo(W-6,m.y);}
+  else if(m.type==="clockEdge"){ctx.arc(m.x,m.y,34,Math.PI,TAU);ctx.moveTo(m.x-8,m.y-7);ctx.lineTo(m.x,m.y-16);ctx.lineTo(m.x+8,m.y-7);}else{const x=m.x<0?5:W-5;ctx.moveTo(x,58);ctx.lineTo(x,310);}
+  ctx.stroke();
  }
  ctx.restore();
 }
+
 function hazard(ctx,b){
  if(b.sheepNormal&&b.kind!=="wool"){
   const k=b.r;ctx.save();ctx.rotate(Math.atan2(b.vy,b.vx));
@@ -527,20 +507,135 @@ function hazard(ctx,b){
  }
  ctx.restore();return true;
 }
-function defeat(ctx,b,age,paint){
- const q=clamp(age/.93,0,1),s=1+.19*Math.sin(q*TAU*.7);
- ctx.save();ctx.translate(b.x,b.y-24*q);ctx.scale(s,s);ctx.rotate(Math.sin(q*7)*q*.42);
- ctx.globalAlpha=(1-q)**.85;paint();
- ctx.restore();ctx.save();ctx.translate(b.x,b.y-12*q);
- for(let i=0;i<2;i++){
-  ctx.globalAlpha=(1-q)*(.8-i*.32);ctx.strokeStyle=b.kind==="cat"?"#ffc0cf":"#cdc3ff";ctx.lineWidth=3-i;
-  ctx.beginPath();ctx.arc(0,0,12+q*(84+i*28),0,TAU);ctx.stroke();
+// The authentic pixel sprite itself separates into fragments, instead of just scaling out.
+function defeat(ctx,b,age,duration,paint,lessMotion=false){
+ const q=clamp(age/duration,0,1);
+ if(!b.defeatFx){
+  const im=document.createElement("canvas");im.width=96;im.height=96;
+  const c=im.getContext("2d",{willReadFrequently:true});
+  c.imageSmoothingEnabled=false;paint(c,48,48);
+  const data=c.getImageData(0,0,96,96).data,pieces=[];
+  for(let y=0;y<96;y+=4)for(let x=0;x<96;x+=4){
+   let sum=0;for(let j=0;j<4;j++)for(let i=0;i<4;i++)sum+=data[((y+j)*96+x+i)*4+3];
+   if(sum===0)continue;
+   const dx=x+2-48,dy=y+2-48,h=Math.hypot(dx,dy)||1;
+   const v=((x*53+y*97+19)%127)/127;
+   pieces.push({x,y,dx,dy,v,delay:.13+.27*(1-Math.min(1,h/30))+.13*v,angle:Math.atan2(dy,dx)+.36*(v-.5)});
+  }
+  b.defeatFx={im,pieces};
  }
- for(let i=0;i<21;i++){
-  const a=i*TAU/21,q2=q*(28+i%5*10);
-  ctx.globalAlpha=.86*(1-q);ctx.fillStyle=i%2?"#ffdfac":"#ffc3ea";ctx.fillRect(Math.cos(a)*q2,Math.sin(a)*q2,2.8,2.8);
+ const {im,pieces}=b.defeatFx,col=b.kind==="cat"?"#ffac81":"#c7afff",accent=b.kind==="cat"?"#ffdd8c":"#b9edff";
+ ctx.save();ctx.translate(b.x,b.y);
+ // Soft localized impact flash, fading into a sequence of spreading rings.
+ const flare=Math.sin(Math.PI*clamp(q/.34,0,1))*(lessMotion?.30:.70);
+ if(flare>0){
+  const radius=26+q*75,g=ctx.createRadialGradient(0,0,0,0,0,radius);
+  g.addColorStop(0,"#fff9e7");g.addColorStop(.22,col+"c0");g.addColorStop(1,col+"00");
+  ctx.globalAlpha=flare;ctx.fillStyle=g;ctx.fillRect(-radius,-radius,radius*2,radius*2);
+ }
+ for(let i=0;i<3;i++){
+  const z=clamp((q-i*.13)/(.78-i*.08),0,1);if(z<=0||z>=1)continue;
+  const r=12+(1-(1-z)**1.6)*(i===0?132:96+i*12);
+  ctx.globalAlpha=(1-z)**1.65*(i===0?.86:.62);
+  ctx.strokeStyle=i%2?accent:col;ctx.lineWidth=1+3*(1-z);
+  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();
+  ctx.globalAlpha*=.23;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,r+3,0,TAU);ctx.stroke();
+ }
+ for(const p of pieces){
+  const t=clamp((q-p.delay)/(1-p.delay),0,1),fly=1-(1-t)**1.32;
+  const distance=(62+70*p.v)*fly*(lessMotion?.70:1);
+  const dx=p.dx+Math.cos(p.angle)*distance,dy=p.dy+Math.sin(p.angle)*distance-30*t;
+  ctx.save();ctx.translate(dx,dy);ctx.rotate(lessMotion?0:(p.v-.5)*3.25*t);
+  const size=4*(1-.52*t);ctx.globalAlpha=(1-t)**.92;
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(im,p.x,p.y,4,4,-size/2,-size/2,size,size);
+  if(t>.22){ctx.globalAlpha=(1-t)*Math.min(1,(t-.22)*4)*.83;ctx.fillStyle=p.v<.37?"#fff6d9":p.v<.70?accent:col;ctx.fillRect(-size*.32,-size*.32,size*.64,size*.64);}
+  ctx.restore();
+ }
+ // Fine trails outlive the large fragments and leave an airy final silhouette.
+ for(let i=0;i<40;i++){
+  const delay=.27+(i%7)*.044,z=clamp((q-delay)/(1-delay),0,1);if(z<=0||z>=1)continue;
+  const a=i*2.3999632297,r=(24+((i*29)%95))*z*(lessMotion?.7:1);
+  const x=Math.cos(a)*r,y=Math.sin(a)*r-z*33;
+  ctx.globalAlpha=(1-z)**1.5*.86;ctx.fillStyle=i%3?accent:"#fff4dd";
+  const k=1.2+(i%3)*.5;ctx.fillRect(x,y,k,k);
  }
  ctx.restore();
 }
-window.DIFFICULTY=Object.freeze({mode,labels,phase,keepEasy,route,isSheep,sheepPhase,sheepArt,create,relic,afterMove,shake,bg,layer,hazard,defeat});
+
+// Two coherent-looking alternatives. Neither can hit until the observed branch
+// is announced; its opponent disappears. Every volley records its choice independently.
+function quantum(S,se){
+ const {t,W,H,boss:b,mem,shot,rand,player:p,hp,maxHp}=S;
+ const fierce=hp<=maxHp*.5,last=hp<=maxHp*.25;
+ mem.quantumWaves??=[];
+ if(t>=(mem.quantumNext??0)){
+  const n=mem.quantumCount??0;mem.quantumCount=n+1;mem.quantumNext=t+(last?1.28:fierce?1.64:2.04);
+  const horizontal=n%3!==2;
+  const cells=horizontal?[{x:W*.23,y:114},{x:W*.77,y:114}]:[{x:W*.18,y:202},{x:W*.82,y:202}];
+  const chosen=rand()<.5?0:1,observe=t+.63,release=observe+.48;
+  const forms=[n%3,(n+1)%3],w={cells,chosen,observe,release,born:t,forms};mem.quantumWaves.push(w);
+  for(let k=0;k<2;k++){
+   const c=cells[k],col=k?"#ffdf83":"#ff929d",aim=Math.atan2(p.y-c.y,p.x-c.x);
+   const form=forms[k],count=form===1?32:30,groups=last?4:3;
+   // Different superposed states, not merely differently coloured circles.
+   // Form 0 petals, form 1 square facets, form 2 interlaced triangular cells.
+   for(let layer=0;layer<groups;layer++)for(let j=0;j<count;j++){
+    const rot=layer*.085+n*.18,theta=j*TAU/count;
+    let px=Math.cos(theta),py=Math.sin(theta);
+    if(form===0){const wave=.78+.22*Math.cos(theta*5);px*=wave;py*=wave;}
+    else{
+     const sides=form===1?4:3,side=j*sides/count,i=Math.floor(side),f=side-i;
+     const a=i*TAU/sides+Math.PI/4+(form===2&&layer%2?Math.PI:0),b=a+TAU/sides;
+     px=mix(Math.cos(a),Math.cos(b),f);py=mix(Math.sin(a),Math.sin(b),f);
+    }
+    const x=px*Math.cos(rot)-py*Math.sin(rot),y=px*Math.sin(rot)+py*Math.cos(rot);
+    const a=Math.atan2(y,x),rr=15+layer*13;
+    const speed=(form===1?111:102)+layer*35+(last?13:0),launch=a+(form===2?(layer%2?-.22:.22):k?-.13:.13);
+    shot(c.x+x*rr,c.y+y*rr,0,0,col,5.6,{
+     kind:form===0?"petal":form===1?"zipperTooth":layer%2?"leaf":"routeGem",harmless:true,active:false,quantumPreview:true,life:7.8,
+     update(o,st){
+      if(st.t>=observe&&k!==chosen){o.dead=true;return}
+      if(st.t>=release&&!o.active){
+       o.active=true;o.harmless=false;o.quantumPreview=false;o.arm=0;
+       o.vx=Math.cos(launch)*speed;o.vy=Math.sin(launch)*speed;
+       o.curve=form===0?(k?-.37:.37):form===1?0:layer%2?-.25:.25;
+      }
+     }
+    });
+   }
+   // A short, clearly telegraphed aimed fan provides the pressure to move.
+   for(let j=-3;j<=3;j++){
+    const a=aim+j*.145,vel=last?202:164;
+    shot(c.x+Math.cos(a)*7,c.y+Math.sin(a)*7,0,0,col,6.0,{kind:"hardKnife",harmless:true,active:false,quantumPreview:true,life:5.5,
+     update(o,st){
+      if(st.t>=observe&&k!==chosen){o.dead=true;return}
+      if(st.t>=release+.15&&!o.active){o.active=true;o.harmless=false;o.quantumPreview=false;o.arm=0;o.vx=Math.cos(a)*vel;o.vy=Math.sin(a)*vel;}
+     }
+    });
+   }
+  }
+ }
+ for(const w of mem.quantumWaves){if(t>=w.observe&&!w.marked){w.marked=true;se("camera")}if(t>=w.release&&!w.launched){w.launched=true;se("enemy")}}
+ mem.quantumWaves=mem.quantumWaves.filter(w=>t<w.release+.45);
+}
+function quantumLayer(ctx,mem,t,W){
+ for(const w of mem.quantumWaves??[]){
+  for(let k=0;k<2;k++){
+   const c=w.cells[k],obs=t>=w.observe,selected=k===w.chosen,col=k?"#ffdb89":"#ffa4b1";
+   ctx.save();ctx.translate(c.x,c.y);ctx.strokeStyle=col;ctx.fillStyle=col;
+   ctx.globalAlpha=obs&&!selected?.21:1;ctx.lineWidth=obs&&selected?2.2:1;
+   if(!obs||!selected)ctx.setLineDash([4,4]);
+   ctx.strokeRect(-35,-35,70,70);ctx.setLineDash([]);
+   ctx.beginPath();const form=w.forms?.[k]??0;
+   for(let j=0;j<=60;j++){const a=j*TAU/60,rad=form===0?28*(.81+.19*Math.cos(a*5)):form===1?23/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))):25;
+    if(j===0)ctx.moveTo(Math.cos(a)*rad,Math.sin(a)*rad);else ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);}
+   ctx.stroke();
+   ctx.font="bold 9px monospace";ctx.textAlign="center";
+   ctx.fillText(!obs?"?  /  ?":selected?"OBSERVED":"VOID",0,-42);
+   if(obs&&selected){ctx.globalAlpha=.32;ctx.fillRect(-35,-35,70,70);}
+   ctx.restore();
+  }
+ }
+}
+window.DIFFICULTY=Object.freeze({quantum,quantumLayer,mode,labels,phase,keepEasy,route,isSheep,sheepPhase,sheepArt,create,relic,afterMove,shake,bg,layer,hazard,defeat});
 })();

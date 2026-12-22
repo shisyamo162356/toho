@@ -24,7 +24,8 @@
       </header>
       <nav class="title-nav" aria-label="タイトルメニュー">
         <button type="button" data-go="start"><span class="menu-mark" aria-hidden="true"></span><span>EXを始める</span></button>
-        <button type="button" data-go="practice"><span class="menu-mark" aria-hidden="true"></span><span>練習・フェーズ選択</span></button>
+        <button type="button" id="bonusEntry" data-go="bonusRoom" disabled><span class="menu-mark" aria-hidden="true"></span><span class="bonus-menu-copy"><span>おまけ部屋 <small class="bonus-lock-badge">未解放</small></span><small class="bonus-lock-rule">Normal以上ノーコンクリアで解放</small></span></button>
+        <button type="button" data-go="spellPractice"><span class="menu-mark" aria-hidden="true"></span><span>スペルプラクティス</span></button>
         <button type="button" data-go="settings"><span class="menu-mark" aria-hidden="true"></span><span>設定</span></button>
         <button type="button" data-go="config"><span class="menu-mark" aria-hidden="true"></span><span>キーコンフィグ</span></button>
         <button type="button" data-go="replays"><span class="menu-mark" aria-hidden="true"></span><span>リプレイ</span></button>
@@ -32,6 +33,14 @@
         <button type="button" data-go="help"><span class="menu-mark" aria-hidden="true"></span><span>遊び方</span></button>
       </nav>
       <div class="title-footer" aria-hidden="true"><span>狐火を連れて、冬の向こうへ。</span><b>火ノ灯 ／ EXTRA</b></div>
+    </section>
+    <section class="panel" id="bonusRoom" aria-labelledby="bonusTitle" hidden>
+      <header class="bonus-header"><div><div class="eyebrow">AFTER STORY / SPELL DUEL</div><h2 id="bonusTitle">おまけ部屋</h2></div><small>異変後の真剣勝負<br>各5枚・固定高難度</small></header>
+      <nav class="bonus-cards" aria-label="対戦相手を選ぶ">
+        <button class="bonus-card bonus-sheep" type="button" data-go="bonus-sheep"><span class="eyebrow">01 / WOOL &amp; STARS</span><strong>迷える子羊？</strong><small>星座と糸の、もうひとつの夜。<br>未公開スペルカード 5枚</small></button>
+        <button class="bonus-card bonus-cat" type="button" data-go="bonus-cat"><span class="eyebrow">02 / RELIC &amp; MIRAGE</span><strong>吾輩ちゃん</strong><small>宝物の鑑賞料は弾幕払い。<br>未公開スペルカード 5枚</small></button>
+      </nav>
+      <nav class="bonus-foot"><button type="button" data-go="back">← タイトル</button><span>POWER MAX ／ 残機2・ボム3（撮影型除く）<br>スペルにボムバリアあり ／ コンテニュー不可</span></nav>
     </section>
     <section class="panel" id="settings" hidden>
       <div class="eyebrow">SYSTEM / SOUND</div><h2>設定</h2>
@@ -46,12 +55,25 @@
       <nav><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="audio-default">音量を初期値に戻す</button><button type="button" data-go="back">戻る</button></nav>
     </section>
     <section class="panel" id="difficulty" aria-labelledby="difficultyHeading" hidden>
-      <div class="eyebrow">EXTRA / DIFFICULTY</div><h2 id="difficultyHeading">難易度を選ぶ</h2>
-      <nav class="difficulty-list">
-        <button type="button" data-go="diff-normal"><strong>ノーマル</strong><span>これまでの難易度</span></button>
-        <button type="button" data-go="diff-easy"><strong>イージー</strong><span>敵弾を半分に。物語を楽しみたい人へ</span></button>
-        <button type="button" data-go="diff-hard"><strong>ハード</strong><span>苛烈な道中と専用ラストスペル</span></button>
-      </nav><nav><button type="button" data-go="back">← 戻る</button></nav>
+      <header class="select-head"><div><div class="eyebrow">EXTRA STAGE / 01</div><h2 id="difficultyHeading">難易度を選ぶ</h2></div><div class="select-context">灯影異聞</div></header>
+      <div class="select-body">
+        <nav class="difficulty-list" aria-label="難易度">
+          <button class="select-option" type="button" data-go="diff-easy"><span>01</span><strong>Easy</strong><small>イージー</small></button>
+          <button class="select-option" type="button" data-go="diff-normal"><span>02</span><strong>Normal</strong><small>ノーマル</small></button>
+          <button class="select-option" type="button" data-go="diff-hard"><span>03</span><strong>Hard</strong><small>ハード</small></button>
+        </nav>
+        <div class="select-view" aria-live="polite">
+          <div class="select-seal" aria-hidden="true"></div><div class="select-portrait" aria-hidden="true"></div>
+          <p id="diffEnglish" class="select-english"></p><p id="diffFlavor" class="select-flavor"></p><p id="diffRule" class="select-rule"></p>
+        </div>
+      </div>
+      <nav class="select-foot"><button type="button" data-go="back">← タイトル</button><span>上下：選択　／　決定：機体選択へ</span></nav>
+    </section>
+    <section class="panel" id="spellPractice" hidden aria-labelledby="spTitle">
+      <header class="sp-head"><div><div class="eyebrow">SPELL PRACTICE / SPELL BOOK</div><h2 id="spTitle">スペルプラクティス</h2></div><span id="spSummary" aria-live="polite"></span></header>
+      <div class="sp-filters"><label>難易度<select id="spDifficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><label>収録<select id="spBook"><option value="main">本編</option><option id="spBonusBook" value="bonus" disabled>おまけ部屋</option></select></label><label>自機<select id="spShip"><option value="standard">標準型</option><option value="power">火力型</option><option value="photo">撮影型</option><option value="slash">居合型</option></select></label></div>
+      <div class="sp-table"><div class="sp-columns"><span>No. / スペルカード</span><span>本編</span><span>練習</span><span>最高BONUS</span></div><div id="spRows" class="sp-rows" aria-label="挑戦できるスペルカード"></div></div>
+      <footer class="sp-foot"><button type="button" data-go="title">← タイトル</button><small>本編で遭遇すると解放 ／ 1回の被弾で終了・通常ボム不可<br>各機体の取得数・挑戦数を記録</small></footer>
     </section>
     <section class="panel" id="practice" hidden>
       <div class="eyebrow">EXTRA / PRACTICE</div><h2>試し撃ち</h2>
@@ -61,39 +83,39 @@
       <nav><button type="button" data-go="test">この地点から開始</button><button type="button" data-go="title">戻る</button></nav>
     </section>
     <section class="panel" id="shipSelect" aria-labelledby="shipSelectTitle" hidden>
-      <div class="eyebrow">EXTRA / LOADOUT</div><h2 id="shipSelectTitle">自機を選ぶ</h2>
-      <p class="ship-lead">同じ弾幕を、違う灯で抜ける。</p>
+      <header class="select-head"><div><div class="eyebrow">EXTRA STAGE / 02</div><h2 id="shipSelectTitle">自機を選ぶ</h2></div><div class="select-context" id="shipContext"></div></header>
+      <div class="select-body">
       <nav class="ship-grid" aria-label="自機タイプ">
-        <button class="ship-choice ship-standard" type="button" data-go="ship-standard">
+        <button class="ship-choice select-option ship-standard" type="button" data-go="ship-standard">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m21 4 8 13v17H13V17zM13 18h16m-13 13h10M21 34v5M21 4V1"/><path d="M9 30c-4-4 1-8 0-11m24 11c4-4-1-8 0-11" opacity=".6"/></svg></span>
-          <span class="ship-tag">01 / BALANCED · 判定 <span data-hit-size="standard"></span></span><strong>スタンダード</strong>
+          <span class="ship-tag">01 / BALANCED <span data-hit-size="standard"></span></span><strong>スタンダード</strong>
           <span class="ship-role">追尾と範囲攻撃を使い分ける</span>
           <span class="ship-line"><b>射撃</b> <span data-tech="standard.main"></span>｜<span data-tech="standard.options"></span></span>
           <span class="ship-line"><b>ボム</b> <span data-tech="standard.bomb"></span></span>
           <span class="ship-compact">鬼火・追尾狐火・範囲爆発の鈴。ボムは「百鬼払い」。</span>
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
-        <button class="ship-choice ship-power" type="button" data-go="ship-power">
+        <button class="ship-choice select-option ship-power" type="button" data-go="ship-power">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M5 10c4 4 28 4 32 0M8 15h26M9 23h24M13 16l-2 22m18-22 2 22M21 16v7"/><path d="M5 29h4m24 0h4m-18 1h4v7h-4z" opacity=".6"/></svg></span>
-          <span class="ship-tag">02 / FIREPOWER · 判定 <span data-hit-size="power"></span></span><strong>火力特化</strong>
+          <span class="ship-tag">02 / FIREPOWER <span data-hit-size="power"></span></span><strong>火力特化</strong>
           <span class="ship-role">鈴を当て続け、約10秒で火力3倍</span>
           <span class="ship-line"><b>射撃</b> <span data-tech="power.main"></span>｜<span data-tech="power.options"></span></span>
           <span class="ship-line"><b>ボム</b> <span data-tech="power.bomb"></span>｜追尾札に変換</span>
           <span class="ship-compact">鈴を連続で当てて火力UP。7秒間、敵弾を追尾札に変換。</span>
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
-        <button class="ship-choice ship-photo" type="button" data-go="ship-photo">
+        <button class="ship-choice select-option ship-photo" type="button" data-go="ship-photo">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M4 13h10l3-5h8l3 5h10v22H4z"/><circle cx="21" cy="24" r="7"/><path d="M31 17h3"/></svg></span>
-          <span class="ship-tag">03 / PHOTO · 判定 <span data-hit-size="photo"></span></span><strong>撮影型</strong>
+          <span class="ship-tag">03 / PHOTO <span data-hit-size="photo"></span></span><strong>撮影型</strong>
           <span class="ship-role">撮った弾幕で反撃する</span>
           <span class="ship-line"><b>撮影</b> <span data-tech="photo.main"></span>｜<span data-tech="photo.options"></span></span>
           <span class="ship-line"><b>特殊</b> <span data-tech="photo.bomb"></span>｜全画面撮影</span>
           <span class="ship-compact">撮影で反撃。100で全画面、150で自動撮影。</span>
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
-        <button class="ship-choice ship-slash" type="button" data-go="ship-slash">
+        <button class="ship-choice select-option ship-slash" type="button" data-go="ship-slash">
           <span class="ship-sigil" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="M4 17h21c9 0 10-10 4-10-4 0-5 3-5 4M3 23h31c8 0 7 11 0 11-3 0-5-2-5-4"/><path d="M8 29h12c5 0 6 6 1 7" opacity=".6"/></svg></span>
-          <span class="ship-tag">04 / IAI · 判定 <span data-hit-size="slash"></span></span><strong>居合型</strong>
+          <span class="ship-tag">04 / IAI <span data-hit-size="slash"></span></span><strong>居合型</strong>
           <span class="ship-role">連れ火を引き連れ、風の刃を放つ</span>
           <span class="ship-line"><b>射撃</b> <span data-tech="slash.main"></span>｜<span data-tech="slash.options"></span></span>
           <span class="ship-line"><b>ボム</b> <span data-tech="slash.bomb"></span></span>
@@ -101,7 +123,13 @@
           <span class="ship-cta">この自機で出撃 <span aria-hidden="true">›</span></span>
         </button>
       </nav>
-      <nav class="ship-return"><button type="button" data-go="back">← 戻る</button></nav>
+        <div class="select-view" aria-live="polite">
+          <div class="select-seal" aria-hidden="true"></div><div class="select-portrait" aria-hidden="true"></div><div id="shipKitIcon" class="select-floating" aria-hidden="true"></div>
+          <h3 id="shipKitName"></h3><p id="shipFlavor" class="select-flavor"></p><p class="select-hit">被弾半径 <span id="shipSpec"></span></p><p id="shipTactics" class="select-rule"></p>
+          <div class="select-tech" id="shipTech"></div>
+        </div>
+      </div>
+      <nav class="select-foot"><button type="button" data-go="back">← 戻る</button><span>上下：選択　／　決定：出撃</span></nav>
     </section>
     <section class="panel" id="config" hidden>
       <div class="eyebrow">SYSTEM / INPUT</div><h2>キーコンフィグ</h2><p>変更する欄を選び、割り当てたいキー・ボタン・方向を入力。</p>
@@ -113,7 +141,7 @@
       <p>方向キーで移動、Zで鬼火、Shiftで低速・集中射撃。Xでボム、Escでポーズ。パッドの初期設定は左スティック／十字、A系でショット、LB系で低速、X系でボム。</p>
       <p>低速中の赤い縁取りの白い芯が、自機の被弾判定です。機体選択の数値は判定の半径で、標準型が最大、居合型が最小です。標準型・火力型・居合型は、被弾直後の約0.13秒以内にボムを押すと、ボム1個でミスを回避できます。スペル取得は通常のボム使用と同じ扱いです。</p>
       <p>Pを集めて最大POWER 4。奇数ランタンは最寄りの敵を追う狐火、偶数ランタンは小爆発する鈴。低速中はランタンと射線が中央に寄ります。画面上方でアイテムを回収できます。</p>
-      <p>会話はZ（ショットボタン）かEnterで送れます。</p><p>残機2・ボム3で開始。イージーにはスペルのボムバリアがありません（ボムを使うとスペル取得は不可）。スコア・中ボス突破・グレイズ累計150／450で残機を1つ追加（全条件で合計最大3回）。被弾で残機を1つ失い、0で終了。</p>
+      <p>会話はZ（ショットボタン）かEnterで送れます。</p><p>残機2・ボム3で開始。イージーの全スペルと、ノーマル・ハードの本編ラスボスのラストスペルにはボムバリアがありません（ボムを使うとスペル取得は不可）。スコア・中ボス突破・グレイズ累計150／450で残機を1つ追加（全条件で合計最大3回）。被弾で残機を1つ失い、0で終了。</p>
       <h3 class="photo-help">技名</h3>
       <p>標準：<span data-tech="standard.main"></span>／<span data-tech="standard.options"></span>、<span data-tech="standard.bomb"></span>。<br>火力：<span data-tech="power.main"></span>／<span data-tech="power.options"></span>、<span data-tech="power.bomb"></span>。<br>撮影：<span data-tech="photo.main"></span>／<span data-tech="photo.options"></span>、<span data-tech="photo.bomb"></span>。</p>
       <h3 class="photo-help">居合型の操作</h3>
@@ -121,19 +149,20 @@
       <h3 class="photo-help">撮影型の操作（通常ショットなし）</h3>
       <p><b>Z（ショット入力）</b>で撮影。長押し中は方向入力で撮影枠を動かせます。枠を構えている間は自機と敵弾がスローになります。離して撮影すると、ボスが枠に入らない場合も枠の中の弾は消えます。</p>
       <p><b>Shift＋Z</b>で高速巻き上げ。<b>X</b>は通常時に枠を回転、ゲージ満タン時に全画面撮影。<b>Shift＋X</b>は満タンでも枠を回転します。パッドも低速＋ボム入力で同じ操作です。</p>
-      <p>通常撮影で消した弾は敵を追尾し、右のゲージが溜まります。100で全画面撮影を発動し、画面内の敵弾をまとめて反撃弾に変換。通常ボムと違いスペル取得を妨げませんが、ノーマル・ハードでは、この全画面反撃はスペルのボムバリアで防がれます。</p>
+      <p>通常撮影で消した弾は敵を追尾し、右のゲージが溜まります。100で全画面撮影を発動し、画面内の敵弾をまとめて反撃弾に変換。通常ボムと違いスペル取得を妨げませんが、ノーマル・ハードでは、本編ラスボスのラストスペルを除き、この全画面反撃はスペルのボムバリアで防がれます。</p>
       <p>反撃弾1発は火力型の最大共鳴時の鈴弾1発と同じ威力。通常撮影で150発消すと、別ゲージのオートフィルムが25秒発動。周回する3枚が撮影範囲に入った敵弾を感知し、撮って追尾弾に変えます。自動撮影は全画面撮影ゲージだけを溜めます。</p>
       <nav><button type="button" data-go="title">戻る</button></nav>
     </section>
     <section class="panel" id="pause" hidden>
       <div class="eyebrow">EXTRA / PAUSE</div><h2>休止中</h2>
-      <nav><button type="button" data-go="resume">再開</button><button type="button" data-go="settings">設定</button><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="restart">同じ地点からやり直す</button><button type="button" data-go="title">タイトルへ</button></nav>
+      <nav><button type="button" data-go="resume">再開</button><button type="button" data-go="settings">設定</button><button type="button" data-go="config">キーコンフィグ</button><button type="button" data-go="restart">同じ地点からやり直す</button><button type="button" data-go="finish-run">プレイを終了・リプレイ保存へ</button><button type="button" data-go="title">タイトルへ</button></nav>
     </section>
     <section class="panel spell-panel" id="spellRecords" aria-labelledby="spellTitle" hidden>
       <div class="eyebrow">EXTRA / SPELL RECORD</div><h2 id="spellTitle">スペルカード戦歴</h2>
       <div class="spell-filters">
+        <label>分類<select id="spellBook"><option value="main">本編</option><option value="bonus" id="bonusBookOption" hidden disabled>おまけ部屋</option></select></label>
         <label>難易度<select id="spellDifficulty"><option value="normal">ノーマル</option><option value="easy">イージー</option><option value="hard">ハード</option></select></label>
-        <label>記録<select id="spellMode"><option value="story">本編</option><option value="practice">練習（不死身オフ）</option></select></label>
+        <label>記録<select id="spellMode"><option value="story">本編</option><option value="spell">スペルプラクティス</option><option value="practice" id="legacyPracticeRecord" hidden disabled>旧確認記録</option></select></label>
         <label>機体<select id="spellShip"><option value="standard">標準型</option><option value="power">火力型</option><option value="photo">撮影型</option><option value="slash">居合型</option></select></label>
       </div>
       <p id="spellSummary" role="status"></p>
@@ -145,8 +174,8 @@
       <div class="eyebrow">EXTRA / REPLAYS</div><h2>リプレイ</h2>
       <label for="replayPick">保存済みのプレイ</label><select id="replayPick" disabled></select>
       <video id="replayVideo" controls playsinline hidden aria-label="保存したプレイの映像"></video>
-      <p id="replayStatus" role="status"></p>
-      <nav><button id="replayPlay" type="button" data-go="replay-play" disabled>再生</button><button id="replayDownload" type="button" data-go="replay-download" disabled>動画を保存</button><button type="button" data-go="title">戻る</button></nav>
+      <p id="replayStatus" role="status"></p><label for="replayRenameText">リプレイ名（任意）</label><div class="replay-name"><input id="replayRenameText" type="text" maxlength="60" placeholder="例：初取得の記録" disabled><button id="replayRename" type="button" data-go="replay-rename" disabled>名前を変更</button></div>
+      <nav><button id="replayPlay" type="button" data-go="replay-play" disabled>再生</button><button id="replayDownload" type="button" data-go="replay-download" disabled>動画を保存</button><button id="replayDelete" type="button" data-go="replay-delete" disabled>削除</button><button id="replayDeleteConfirm" type="button" data-go="replay-delete-confirm" hidden>本当に削除</button><button id="replayDeleteCancel" type="button" data-go="replay-delete-cancel" hidden>取消</button><button type="button" data-go="title">戻る</button></nav>
     </section>
     <section class="panel" id="continueRun" aria-labelledby="continueHeading" hidden>
       <div class="eyebrow">EXTRA / CONTINUE</div><h2 id="continueHeading">コンテニュー？</h2>
@@ -159,11 +188,13 @@
       <nav><button type="button" id="endingNext" data-go="ending-next">次へ</button></nav>
     </section>
     <section class="panel" id="result" hidden>
-      <div class="eyebrow">EXTRA / RESULT</div><h2 id="resultTitle"></h2><p id="resultDetail"></p><p id="recordStatus" role="status"></p>
-      <nav><button id="saveRun" type="button" data-go="save-run" disabled>リプレイ保存</button><button id="downloadRun" type="button" data-go="download-run" hidden>動画を保存</button><button type="button" data-go="restart">もう一度</button><button type="button" data-go="title">タイトルへ</button></nav>
+      <div class="eyebrow">EXTRA / RESULT</div><h2 id="resultTitle"></h2><p id="resultDetail"></p><p id="recordStatus" role="status"></p><label for="runReplayName">リプレイ名（任意）</label><input id="runReplayName" class="run-replay-name" type="text" maxlength="60" placeholder="例：ノーコン挑戦・初取得" disabled>
+      <nav><button id="saveRun" type="button" data-go="save-run" disabled>リプレイ保存</button><button id="downloadRun" type="button" data-go="download-run" hidden>動画を保存</button><button type="button" data-go="restart">もう一度</button><button id="spResultBack" type="button" data-go="sp-list" hidden>スペル一覧へ</button><button type="button" data-go="title">タイトルへ</button></nav>
     </section>
   </div>
 </main>
-<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="slash.js"></script><script src="difficulty.js"></script><script src="game.js"></script>
+<script>if(location.protocol==="file:")document.write('<script src="local-image-cache.js"><\/script>');</script>
+<script>if(location.protocol==="file:")document.write('<script src="local-se-cache.js"><\/script>');</script>
+<script src="se.js"></script><script src="story.js"></script><script src="sprites.js"></script><script src="patterns.js"></script><script src="input.js"></script><script src="title.js"></script><script src="ships.js"></script><script src="replay.js"></script><script src="spellcards.js"></script><script src="orbit-bg.js"></script><script src="photo.js"></script><script src="last-spell.js"></script><script src="endings.js"></script><script src="slash.js"></script><script src="bonus.js"></script><script src="easy.js"></script><script src="difficulty.js"></script><script src="route-rebuild.js"></script><script src="hard-sheep.js"></script><script src="hard-cat.js"></script><script src="presentation.js"></script><script src="scenery.js"></script><script src="bullet-art.js"></script><script src="seasons.js"></script><script src="flight-bg.js"></script><script src="game.js"></script>
 </body>
 </html>

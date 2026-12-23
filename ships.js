@@ -6,7 +6,7 @@ const TECH=Object.freeze({
  standard:Object.freeze({main:"宵送りの鬼火",options:"道しるべの狐火／暁割りの鈴",bomb:"灯符「百鬼払い」"}),
  power:Object.freeze({main:"焔芯の鬼火",options:"十重鳴らしの鈴／裏参道の散札／足留めの渡り札",bomb:"転符「百札還し」"}),
  photo:Object.freeze({main:"残光写し",options:"写し返し／三ツ巡り",bomb:"写符「夜景一枚返し」"}),
- slash:Object.freeze({main:"灯刃の早矢",options:"連れ火／待宵一閃",bomb:"灯剣「百灯断ち」"})
+ slash:Object.freeze({main:"灯刃の早矢",options:"風寄せの葉／宵巡りの旋風",bomb:"灯剣「百灯断ち」"})
 });
 const setup=()=>({charge:0,hold:0,fast:0,seal:0,cycles:0,converted:0,landed:0,lost:0});
 function tick(run,dt){

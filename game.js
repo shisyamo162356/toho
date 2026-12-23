@@ -37,12 +37,12 @@ function unlockBonus(){if(bonusUnlocked)return false;bonusUnlocked=true;try{loca
 function bonusAccess(practice){return bonusUnlocked||(practice&&localBonusPreview);}
 const rushLabel=kind=>kind==="sheep"?"子羊の真剣勝負":"吾輩の真剣勝負";
 const legacyAttackIndex=i=>i>=FIRST_CAT?i-(MID_COUNT-4):i;
-const MAX_EXTENDS=3, extendThresholds=[75000,190000], grazeThresholds=[150,450];const trackKey="lantern-extra-record-v1";
+const MAX_EXTENDS=3;const trackKey="lantern-extra-record-v1";
 const scoreKey=(d,bonus=null)=>bonus?trackKey+"-bonus-"+bonus:d==="normal"?trackKey:trackKey+"-"+d;
 function readBest(d,bonus=null){try{return Number(localStorage.getItem(scoreKey(d,bonus)))||0}catch{return 0}}
 let best=readBest("normal");
 let pendingPlay=null,menu="boot",configFrom="title",settingsFrom="title",run=null,dialog=null,settings={practice:false,god:false,at:0,difficulty:"normal"},prev={},acc=0,lastFrame=0,bombQueued=false;
-let recordingTap=null,recorded=null;let actx=null,master=null,seq=0,nextNote=0;const sound={};
+let recordingTap=null,recorded=null,playback=null;let actx=null,master=null,seq=0,nextNote=0;const sound={};
 function audio(){STORY.unlock();try{actx??=new (window.AudioContext||window.webkitAudioContext)();if(!master){master=actx.createGain();master.gain.value=.60*TITLE.volume("se");master.connect(actx.destination);if(actx.createMediaStreamDestination&&window.REPLAYS&&!REPLAYS.reason()){recordingTap=actx.createMediaStreamDestination();master.connect(recordingTap);STORY.recordAudio(actx,recordingTap)}}void SE.preload(actx);if(actx.state==="suspended")void actx.resume().catch(()=>{})}catch{}}
 function bellWanted(input){
  if(!run||menu||dialog||run.done||run.donePhase||run.hitPending||document.hidden)return false;
@@ -53,7 +53,7 @@ function bellWanted(input){
 function tone(...args){SE.synth(actx,master,...args);}
 const enemyAudio=SE.create(tone,(id,opts)=>SE.sample(actx,master,id,opts));
 const dialogueSound=key=>SE.dialogue(tone,key,(id,opts)=>SE.sample(actx,master,id,opts));
-function sfx(id){
+function sfx(id,opts={}){
  if(!run)return;const t=run.total;if((sound[id]??-1)>t)return;
  if(["spellEnemy","spellPlayer","extend","capture"].includes(id)){sound[id]=t+.14;SE.signature(actx,master,id);return;}
  if(id==="hit"){
@@ -66,7 +66,7 @@ function sfx(id){
   return;
  }
  const a={fox:[790,425,.11,.07,"sine",.18],mirror:[1168,590,.125,.092,"sine",.22],shot:[680,435,.052,.07,"triangle",.12],bell:[1000,640,.13,.12,"sine",.22],enemy:[420,215,.11,.085,"triangle",.16],item:[720,1350,.07,.13,"sine",.06],hitWindow:[610,220,.10,.16,"triangle",.09],deathbomb:[530,1450,.19,.18,"sine",.16],slashReady:[920,1780,.18,.13,"sine",.16],slashRelease:[499,102,.24,.23,"triangle",.15],bomb:[170,520,.62,.30,"triangle",.7],card:[470,940,.27,.26,"triangle",.7],break:[880,1540,.25,.18,"triangle",.22],extend:[520,1360,.45,.26,"triangle",.5],graze:[1450,1900,.048,.045,"sine",.06],burstBell:[365,120,.14,.045,"triangle",.22],blast:[165,49,.39,.20,"triangle",.14],whirl:[245,810,.31,.14,"sine",.25],laser:[840,437,.25,.12,"triangle",.3],impact:[740,585,.065,.060,"triangle",.045],weakImpact:[1175,855,.075,.095,"triangle",.055],line:[592,755,.052,.068,"triangle",.1],capture:[670,1560,.39,.23,"triangle",.2],camera:[1560,270,.09,.18,"triangle",.09],photoHit:[790,1490,.19,.18,"sine",.10],photoReady:[899,1830,.30,.17,"sine",.25],photoWide:[246,1820,.48,.24,"triangle",.38],autoSnap:[983,510,.084,.10,"triangle",.11],win:[340,1150,.95,.32,"triangle",1]}[id];
- if(!a)return;sound[id]=t+a[5];if(!SE.sample(actx,master,id))tone(...a.slice(0,5));
+ if(!a)return;sound[id]=t+a[5];if(!SE.sample(actx,master,id,opts))tone(...a.slice(0,5));
 }
 function music(){
  if(!STORY.status().error||!actx||actx.state!=="running"||!run||run.total<nextNote)return;
@@ -75,18 +75,30 @@ function music(){
  if(!muted){tone(f,f,.43,.026,"triangle");if(seq%4===0)tone(f/2,f/2,.66,.04,"sine")}
  seq++;nextNote=run.total+(p?.key?.length ? .256:.31);
 }
-function replayCount(a){return (a.bonus?(a.practice?"おまけ練習":"おまけ部屋")+" "+rushLabel(a.bonus):a.practice?"練習":"本編")+" / "+(a.ship==="power"?"火力型":a.ship==="photo"?"撮影型":a.ship==="slash"?"居合型":"標準型")+" / "+DIFFICULTY.labels[DIFFICULTY.mode(a.difficulty)]+" / "+(a.win?"CLEAR":a.abandoned?"途中終了":"GAME OVER");}
+function replayCount(a){return (a.bonus?(a.practice?"おまけ練習":"おまけ部屋")+" "+rushLabel(a.bonus):a.practice?"練習":"本編")+" / "+(a.ship==="power"?"火力型":a.ship==="photo"?"撮影型":a.ship==="slash"?"風妖術型":"標準型")+" / "+DIFFICULTY.labels[DIFFICULTY.mode(a.difficulty)]+" / "+(a.win?"CLEAR":a.abandoned?"途中終了":"GAME OVER");}
 function replayName(a){return a.name?.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,"_")||"LanternExtra-"+new Date(a.created??Date.now()).toISOString().replace(/[:.]/g,"-");}
 let replayRows=new Map(),replayBusy=false,deleteTarget=null;
 function resetReplayDelete(){deleteTarget=null;$("replayDelete").textContent="削除";$("replayDeleteConfirm").hidden=true;$("replayDeleteCancel").hidden=true;}
 function replaySelected(){
  resetReplayDelete();
  const row=replayRows.get($("replayPick").value);
- $("replayRenameText").value=row?.name??"";
+ $("replayRenameText").value=row?.name??"";$("replayDownload").textContent=row?.schema===1?"動画を保存":"ファイルを書き出す";
  for(const id of ["replayPlay","replayDownload","replayRename","replayRenameText","replayDelete"])$(id).disabled=!row||replayBusy;
 }
 function displayReplayName(row){return row.name?.trim()||new Date(row.created).toLocaleString("ja-JP")}
+
 $("replayPick").addEventListener("change",()=>{REPLAYS.close();replaySelected()});
+$("replayImport").addEventListener("change",async ev=>{
+ const file=ev.target.files?.[0];ev.target.value="";if(!file)return;
+ const st=$("replayStatus");
+ try{
+  const blob=new Blob([file],{type:REPLAYS.inputType}),d=await REPLAYS.parseInput(blob);
+  const x=d.result,c=d.config;if(c.at>=ORDER.length||(!c.practice&&c.at!==0&&c.at!==SHEEP_BONUS&&c.at!==CAT_BONUS)||!Number.isFinite(x.score))throw Error("開始条件が不正です。");
+  const row=await REPLAYS.save(blob,{win:!!x.win,abandoned:!!x.abandoned,score:x.score,practice:c.practice,spellPractice:c.spellPractice,ship:c.ship,difficulty:c.difficulty,bonus:ORDER[c.at]?.bonus??null,phase:x.phase,seconds:x.seconds,spells:x.spells,attempts:x.attempts,name:file.name.replace(/\.lreplay\.json$|\.json$/i,"").slice(0,60),imported:true});
+  if(menu==="replays"){await loadReplays(row.id);st.textContent="操作リプレイを読み込みました。";}
+ }catch(e){st.textContent=e.message||"リプレイを読み込めませんでした。";}
+});
+
 async function editReplay(action){
  const s=$("replayStatus"),id=$("replayPick").value,row=replayRows.get(id);
  if(!row||replayBusy)return;
@@ -122,31 +134,38 @@ async function useReplay(download){
  const s=$("replayStatus"),id=$("replayPick").value;if(!id)return;
  try{const row=await REPLAYS.load(id);if(menu!=="replays"||id!==$("replayPick").value)return;if(!row?.blob)throw Error("missing");
   if(download)REPLAYS.download(row.blob,replayName(row));
+  else if(REPLAYS.isInput(row.blob)){const d=await REPLAYS.parseInput(row.blob);if(menu!=="replays"||id!==$("replayPick").value)return;const c=d.config;if(c.at>=ORDER.length||(!c.practice&&c.at!==0&&c.at!==SHEEP_BONUS&&c.at!==CAT_BONUS))throw Error("開始地点が不正です。");start(c.practice,c.at,c.god,c.story,c.ship,c.difficulty,c.spellPractice,d);}
   else {STORY.cue(null,.18);REPLAYS.play(row.blob);s.textContent=replayCount(row)+" ／ SCORE "+row.score.toLocaleString()+(typeof row.spells==="number"?" ／ スペル "+row.spells+" / "+row.attempts:"");}
- }catch{if(menu==="replays")s.textContent="リプレイを読み込めませんでした。";}
+ }catch(e){if(menu==="replays")s.textContent=e?.message&&e.message!=="missing"?e.message:"リプレイを読み込めませんでした。";}
 }
+function replaySnapshot(){return [run.idx,run.score,run.hits,run.lives,run.bombs,run.graze,run.power,run.seed|0,run.catSeed|0,run.player.x,run.player.y,run.total,run.time,run.spellWins??0,run.spellTries??0,run.win?1:0,run.abandoned?1:0,run.boss?.hp??-1,run.bullets.length,run.beams.length];}
 function prepareRecording(){
  const button=$("saveRun"),dl=$("downloadRun"),status=$("recordStatus");$("runReplayName").value="";$("runReplayName").disabled=run.continues>0;
- if(settings.preview){recorded=null;button.disabled=true;dl.hidden=true;$("runReplayName").disabled=true;status.textContent="管理者確認：記録には反映されません。";void REPLAYS.stop(true);return;}
+ if(settings.preview){recorded=null;button.disabled=true;dl.hidden=true;$("runReplayName").disabled=true;status.textContent="管理者確認：記録には反映されません。";REPLAYS.discardInput();void REPLAYS.stop(true);return;}
  if(run.continues>0){recorded=null;button.disabled=true;dl.hidden=true;status.textContent="コンテニューしたプレイはリプレイ保存対象外です。";return;}
  const details={win:run.win,abandoned:!!run.abandoned,score:run.score,practice:settings.practice,spellPractice:!!settings.spellPractice,ship:run.ship,difficulty:settings.difficulty,bonus:run.bonus??null,phase:run.idx,seconds:run.total,spells:run.spellWins??0,attempts:run.spellTries??0};
- const entry=recorded={details,blob:null,saving:false};
- button.disabled=true;dl.hidden=true;status.textContent=REPLAYS.reason()||"録画を仕上げています…（名前は先に入力できます）";
- // Copy the final game frame before stopping the recorder. The result menu is HTML, not part of the clip.
- setTimeout(()=>{if(entry!==recorded)return;REPLAYS.stop().then(blob=>{
-  if(entry!==recorded)return;entry.blob=blob;button.disabled=!blob;dl.hidden=!blob;$("runReplayName").disabled=!blob;
-  status.textContent=blob?"このプレイをリプレイに保存できます。"+REPLAYS.localAudioNotice():REPLAYS.lastReason()||"リプレイを保存できません。";
- });},160);
+ const blob=REPLAYS.endInput(details,replaySnapshot(),run.ending?.waits);recorded={details,blob,saving:false};
+ button.disabled=!blob;dl.hidden=!blob;$("runReplayName").disabled=!blob;
+ status.textContent=blob?"操作リプレイを保存できます（"+(blob.size/1024).toFixed(1)+" KB）。":"リプレイを保存できません。";
 }
 async function saveRecording(){
  const entry=recorded;if(!entry?.blob||entry.saving||run?.continues>0)return;
  const b=$("saveRun"),s=$("recordStatus");entry.saving=b.disabled=true;
  try{entry.details.name=$("runReplayName").value.trim().slice(0,60);await REPLAYS.save(entry.blob,entry.details);if(entry===recorded)s.textContent="リプレイを保存しました。タイトル → リプレイから再生できます。";}
- catch{entry.saving=false;if(entry===recorded){b.disabled=false;s.textContent="ブラウザに保存できませんでした。「動画を保存」で手元に残せます。";}}
+ catch{entry.saving=false;if(entry===recorded){b.disabled=false;s.textContent="ブラウザに保存できませんでした。「ファイルを書き出す」で手元に残せます。";}}
 }
 const phaseAt=(i,d=settings.difficulty)=>{
  const p=ORDER[i];if(!p||p.bonus)return p;
  if(i===MAIN_LAST&&d==="normal")return {...p,hp:10500,time:180};
+ // The first two regular attacks of each boss trade their complete Normal/Hard
+ // choreography (fire, motion and art), but retain each difficulty's HP/time.
+ if((d==="normal"||d==="hard")&&["sheep1","sheep2","spin","bloom"].includes(p.key)){
+  const alt=(p.bossKind==="sheep"?window.HARD_SHEEP:window.HARD_CAT)?.phase(p)??p;
+  if(alt!==p){
+   if(d==="normal")return {...alt,hp:p.hp,time:p.time,label:alt.label.replace("Hard","Normal").replace("ハード","ノーマル")};
+   return {...p,hp:alt.hp,time:alt.time,label:p.label.replace("通常","Hard 通常")};
+  }
+ }
  if(d==="hard"&&p.route===undefined){
   const sheep=window.HARD_SHEEP?.phase(p)??p;if(sheep!==p&&sheep.hardSheep)return sheep;
   const cat=window.HARD_CAT?.phase(p)??p;if(cat!==p&&cat.hardCat)return cat;
@@ -171,7 +190,7 @@ function renderSpellPractice(){
  $("spSummary").textContent="解放 "+visible+" / "+list.children.length+"　 取得 "+captured;
 }
 for(const id of ["spBook","spDifficulty","spShip"])$(id).addEventListener("change",renderSpellPractice);
-function returnSpells(){recorded=null;void REPLAYS.stop(true);run=null;dialog=null;STORY.cue("title");show("spellPractice");}
+function returnSpells(){REPLAYS.discardInput();recorded=null;void REPLAYS.stop(true);run=null;dialog=null;STORY.cue("title");show("spellPractice");}
 function renderSpellRecords(){
  const list=$("spellRows"),ship=$("spellShip").value,mode=$("spellMode").value,practice=mode==="spell"?"spell":mode==="practice";
  const book=$("spellBook"),bonus=bonusUnlocked&&book.value==="bonus";
@@ -191,8 +210,8 @@ function renderSpellRecords(){
 if(localPhasePreview||localBonusPreview){$("legacyPracticeRecord").hidden=false;$("legacyPracticeRecord").disabled=false;}
 for(const id of ["spellShip","spellMode","spellDifficulty","spellBook"])$(id).addEventListener("change",renderSpellRecords);
 function beginCapture(p){
- run.spell=null;if(!p.name)return;if(!settings.practice)CARDS.noteSeen(p.key,settings.difficulty);
- run.spell={key:p.key,reason:(run.bomb>0||run.ward>0)?"前のボムが継続中":null,counted:!settings.god&&!run.continues&&!settings.preview,result:null};
+ run.spell=null;if(!p.name)return;if(!playback&&!settings.practice)CARDS.noteSeen(p.key,settings.difficulty);
+ run.spell={key:p.key,reason:(run.bomb>0||run.ward>0)?"前のボムが継続中":null,counted:!playback&&!settings.god&&!run.continues&&!settings.preview,result:null};
  run.spellTries=(run.spellTries??0)+1;
  if(run.spell.counted)run.spell.stats=CARDS.write(p.key,run.ship,settings.spellPractice?"spell":settings.practice,"attempt",0,settings.difficulty);
 }
@@ -215,9 +234,9 @@ function resolveCapture(cleared){
 for(const t of document.querySelectorAll("[data-tech]")){const [ship,move]=t.dataset.tech.split(".");t.textContent=SHIPS.TECH[ship][move];}
 for(const e of document.querySelectorAll("[data-hit-size]"))e.textContent=(PLAYER_HIT_RADII[e.dataset.hitSize]??PLAYER_HIT_BASE).toFixed(2)+" px";
 function activeMenu(){return menu?$(menu):null}
-function show(id){if(id==="practice"&&!localPhasePreview&&!localBonusPreview)id="spellPractice";if(id==="bonusRoom"&&!bonusUnlocked)id="title";if(id==="title"||id==="spellRecords")syncBonus();if(id==="practice")renderPracticePhases();if(id)SE.bellLoop(actx,master,false);if(menu==="replays"&&id!=="replays")REPLAYS.close();menu=id;if(run&&!run.done)REPLAYS.paused(!!id);overlay.dataset.screen=id??"";TITLE.screen(id??"");overlay.hidden=!id;for(const k of menuIds)$(k).hidden=k!==id;if(id==="config")INPUT.render();if(id==="settings")TITLE.sync();if(id==="replays")void loadReplays();if(id==="spellRecords")renderSpellRecords();if(id==="spellPractice")renderSpellPractice();
+function show(id){if(playback&&id==="continueRun"){playback.awaitEnd=true;return;}if(id==="practice"&&!localPhasePreview&&!localBonusPreview)id="spellPractice";if(id==="bonusRoom"&&!bonusUnlocked)id="title";if(id==="title"||id==="spellRecords")syncBonus();if(id==="practice")renderPracticePhases();if(id)SE.bellLoop(actx,master,false);if(menu==="replays"&&id!=="replays")REPLAYS.close();menu=id;if(run&&!run.done)REPLAYS.paused(!!id);overlay.dataset.screen=id??"";TITLE.screen(id??"");overlay.hidden=!id;for(const k of menuIds)$(k).hidden=k!==id;if(id==="config")INPUT.render();if(id==="settings")TITLE.sync();if(id==="replays")void loadReplays();if(id==="spellRecords")renderSpellRecords();if(id==="spellPractice")renderSpellPractice();
  if(id){const first=id==="continueRun"?$(id).querySelector("[data-go=continue-run]"):(PRESENTATION.prepare(id,pendingPlay)??$(id).querySelector("button,select,input"));first?.focus({preventScroll:true})}}
-function menuBack(){if(menu==="result"&&settings.spellPractice){returnSpells();return}if(menu==="continueRun"){finish(false);return}if(menu==="ending")return;if(menu==="difficulty"){show("title");return}if(menu==="shipSelect"){show(pendingPlay?.practice?"practice":pendingPlay?.bonus?"bonusRoom":"difficulty");return}if(menu==="config"){INPUT.cancel();show(configFrom)}else if(menu==="settings")show(settingsFrom);else if(menu==="pause")show(null);else if(menu==="title"||menu==="boot")return;else {if(menu==="replays"){STORY.cue("title");}show("title")}}
+function menuBack(){if(menu==="result"&&settings.spellPractice){returnSpells();return}if(menu==="continueRun"){finish(false);return}if(menu==="ending"){if(playback)stopPlayback("リプレイを終了しました。");return;}if(menu==="difficulty"){show("title");return}if(menu==="shipSelect"){show(pendingPlay?.practice?"practice":pendingPlay?.bonus?"bonusRoom":"difficulty");return}if(menu==="config"){INPUT.cancel();show(configFrom)}else if(menu==="settings")show(settingsFrom);else if(menu==="pause")show(null);else if(menu==="title"||menu==="boot")return;else {if(menu==="replays"){STORY.cue("title");}show("title")}}
 function applySE(){if(master)master.gain.value=.60*TITLE.volume("se");}
 $("seVolume")?.addEventListener("input",()=>{audio();applySE();tone(685,780,.075,.28,"triangle")});
 for(const b of document.querySelectorAll("[data-go]"))b.onclick=()=>{
@@ -249,7 +268,7 @@ for(const b of document.querySelectorAll("[data-go]"))b.onclick=()=>{
  case "config":configFrom=menu;show("config");break;
  case "back":menuBack();break;
  case "defaults":INPUT.reset();break;
- case "title":recorded=null;void REPLAYS.stop(true);run=null;dialog=null;STORY.cue("title");show("title");break;
+ case "title":REPLAYS.discardInput();recorded=null;void REPLAYS.stop(true);run=null;dialog=null;STORY.cue("title");show("title");break;
  default:show(b.dataset.go);
  }};
 function renderPracticePhases(){
@@ -260,22 +279,24 @@ function renderPracticePhases(){
  select.value=[...select.options].some(o=>o.value===prev)?prev:"0";
 }
 $("practiceDifficulty").addEventListener("change",renderPracticePhases);renderPracticePhases();
-window.addEventListener("blur",()=>{SE.bellLoop(actx,master,false);if(run&&!menu&&!run.done)show("pause")});
+window.addEventListener("blur",()=>{SE.bellLoop(actx,master,false);if(run&&!menu&&!run.done&&!playback)show("pause")});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)SE.bellLoop(actx,master,false)});
+function catRand(){let v=run.catSeed|0;v^=v<<13;v^=v>>>17;v^=v<<5;run.catSeed=v;return (v>>>0)/4294967296;}
 function rand(){
  let v=run.seed|0;v^=v<<13;v^=v>>>17;v^=v<<5;run.seed=v;return (v>>>0)/4294967296;
 }
-function start(practice,at,god,includeStory=true,ship="standard",difficulty="normal",spellPractice=false){
+function start(practice,at,god,includeStory=true,ship="standard",difficulty="normal",spellPractice=false,replayData=null){
+ playback=replayData?{data:replayData,pos:0,left:0,budget:0,ticks:0,check:0,awaitEnd:false}:null;REPLAYS.discardInput();
  SE.bellLoop(actx,master,false);
  at=clamp(at|0,0,ORDER.length-1);const bonus=ORDER[at]?.bonus??null;
- if(bonus&&!bonusAccess(practice)){show("title");return;}
+ if(bonus&&!playback&&!bonusAccess(practice)){show("title");return;}
  if(bonus&&!practice)at=bonusStart(bonus);
- difficulty=bonus?"normal":DIFFICULTY.mode(difficulty);if(spellPractice&&(!practice||!phaseAt(at,difficulty)?.name||!CARDS.seen(phaseAt(at,difficulty).key,difficulty))){show("spellPractice");return;}
- settings={practice,at,god:!!(practice&&god),story:!practice||includeStory,ship,difficulty,bonus,preview:practice&&(!!bonus&&adminBonusPhase>=0||at===adminSpellPhase&&adminSpellPhase>=0),spellPractice:!!spellPractice,single:!!spellPractice||practice&&(at===adminSpellPhase&&adminSpellPhase>=0||!!bonus&&adminBonusPhase>=0&&bonusPreviewQuery.get("bonus-rush")!=="1")};best=readBest(difficulty,bonus);
+ difficulty=bonus?"normal":DIFFICULTY.mode(difficulty);if(spellPractice&&!playback&&(!practice||!phaseAt(at,difficulty)?.name||!CARDS.seen(phaseAt(at,difficulty).key,difficulty))){show("spellPractice");return;}
+ settings={practice,at,god:!!(practice&&god),story:!practice||includeStory,ship,difficulty,bonus,preview:practice&&(!!bonus&&adminBonusPhase>=0||at===adminSpellPhase&&adminSpellPhase>=0),spellPractice:!!spellPractice,single:!!spellPractice||practice&&(at===adminSpellPhase&&adminSpellPhase>=0||!!bonus&&adminBonusPhase>=0&&bonusPreviewQuery.get("bonus-rush")!=="1")};if(playback){settings.preview=false;settings.single=replayData.config.single;}best=playback?replayData.config.best:readBest(difficulty,bonus);
  for(const k of Object.keys(sound))delete sound[k];nextNote=0;seq=0;acc=0;bombQueued=false;enemyAudio.reset();
  const initialPower=ship!=="photo"&&(practice||bonus)?(spellPractice||at>=ROUTE_B?4:at>=1?2:0):0;
- run={ship,bonus,photo:ship==="photo"?PHOTO.setup():null,slash:ship==="slash"?SLASH.setup():null,shipState:SHIPS.setup(),ward:0,bursts:[],total:0,sceneryTravel:settings.at===0?0:settings.at<=ROUTE_B?18:35,seed:193571,idx:settings.at,score:0,graze:0,hits:0,continues:0,bombs:ship==="photo"||spellPractice?0:3,lives:spellPractice?1:2,extends:0,awards:new Set(),power:initialPower*20,player:{x:W/2,y:392,hitR:PLAYER_HIT_RADII[ship]??PLAYER_HIT_BASE,dx:0,dy:0,focus:0,inv:1.7,fire:0,fox:0,bell:0}, bullets:[], beams:[], shots:[], units:[], items:[], cancelItems:[], enemyBreaks:[], sparks:[], tags:[], boss:null,done:false,bomb:0,bombShow:null};
- dialog=null;recorded=null;if(!settings.preview)REPLAYS.start(recordingTap?.stream.getAudioTracks()[0]);else void REPLAYS.stop(true);enter(run.idx);STORY.unlock();show(null);screen.focus?.();
+ run={ship,bonus,photo:ship==="photo"?PHOTO.setup():null,slash:ship==="slash"?SLASH.setup():null,shipState:SHIPS.setup(),ward:0,bursts:[],total:0,sceneryTravel:settings.at===0?0:settings.at<=ROUTE_B?18:35,seed:193571,catSeed:playback?replayData.config.catSeed:((Math.random()*4294967295)|0)||1,idx:settings.at,score:0,graze:0,hits:0,continues:0,bombs:ship==="photo"||spellPractice?0:3,lives:spellPractice?1:2,extends:0,awards:new Set(),power:initialPower*20,player:{x:W/2,y:392,hitR:PLAYER_HIT_RADII[ship]??PLAYER_HIT_BASE,dx:0,dy:0,focus:0,inv:1.7,fire:0,fox:0,bell:0}, bullets:[], beams:[], shots:[], units:[], items:[], cancelItems:[], enemyBreaks:[], sparks:[], tags:[], boss:null,done:false,bomb:0,bombShow:null};
+ dialog=null;recorded=null;prev={};void REPLAYS.stop(true);if(!settings.preview&&!playback)REPLAYS.beginInput({...settings,catSeed:run.catSeed,best});enter(run.idx);STORY.unlock();show(null);screen.focus?.();
 }
 function msg(text,color="#ffe3a0"){run.tags.push({text,color,t:2.4})}
 // Resource notifications are confined to their existing HUD rows.
@@ -285,8 +306,8 @@ function clearField(points=false){
  run.bullets.length=0;run.beams.length=0;
 }
 // Every live, visible enemy bullet becomes one non-colliding score chip.
-function settleField(){
- for(const b of run.bullets)if(!b.dead&&!b.harmless&&b.active!==false&&b.x>=0&&b.x<=W&&b.y>=0&&b.y<=H)run.cancelItems.push({x:b.x,y:b.y,age:0});
+function settleField(white=false){
+ for(const b of run.bullets)if(!b.dead&&!b.harmless&&b.active!==false&&b.x>=0&&b.x<=W&&b.y>=0&&b.y<=H)run.cancelItems.push({x:b.x,y:b.y,age:0,white:!!white});
  run.bullets.length=0;run.beams.length=0;
 }
 function burstRouteUnits(){
@@ -294,7 +315,7 @@ function burstRouteUnits(){
  for(const e of run.units)if(e.hp>0&&e.x>=-16&&e.x<=W+16&&e.y>=-16&&e.y<=H+16){
   run.enemyBreaks.push({x:e.x,y:e.y,r:e.big?36:22,age:0,mode:e.mode,big:e.big,artKind:ART.routeKind(e)});fx(e.x,e.y,e.big?"#ffdc8d":"#dac7ff",12);n++;
  }
- if(n)sfx("break");
+ if(n)sfx("break",{variant:run.units.some(e=>e.big&&e.hp>0&&e.x>=-16&&e.x<=W+16&&e.y>=-16&&e.y<=H+16)?"heavy":"small"});
  run.units.length=0;
 }
 function tickSettlement(dt){
@@ -306,13 +327,13 @@ function tickSettlement(dt){
   o.x+=dx/dist*speed*dt;o.y+=dy/dist*speed*dt;
  }
  run.cancelItems=run.cancelItems.filter(o=>!o.dead);
- if(got){run.score+=got*20;sfx("item");checkExtends()}
+ if(got){run.score+=got*20;sfx("item")}
  for(const e of run.enemyBreaks)e.age+=dt;
  run.enemyBreaks=run.enemyBreaks.filter(e=>e.age<.55);
 }
 function drawSettlement(){
  ctx.save();
- for(const o of run.cancelItems){ctx.fillStyle="#bfc2cc";ctx.fillRect(o.x-2.6,o.y-2.6,5.2,5.2);ctx.fillStyle="#eff1f5";ctx.fillRect(o.x-2.6,o.y-2.6,4,1);}
+ for(const o of run.cancelItems){ctx.fillStyle=o.white?"#ffffff":"#bfc2cc";ctx.fillRect(o.x-2.6,o.y-2.6,5.2,5.2);ctx.fillStyle=o.white?"#ffffff":"#eff1f5";ctx.fillRect(o.x-2.6,o.y-2.6,4,1);}
  for(const e of run.enemyBreaks){
   if(e.mode&&ART.routeBreak(ctx,e))continue;
   const q=e.age/.55;ctx.globalAlpha=1-q;ctx.strokeStyle="#ffddab";ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(e.x,e.y,4+e.r*q,0,TAU);ctx.stroke();
@@ -357,7 +378,7 @@ function enter(i,carryBoss=false){
  run.boss=Object.assign(prior??{}, {x:prior?.x??W/2,y:prior?.y??BOSS_HOME_Y,kind:moving,dx:0,dy:0,bank:0,dash:0,hp:p.hp||0,max:p.hp||0,damageable:!!p.hp,moveAge:0,freeze:0,flash:0,barrierUntil:0,photoHits:0});
  if(p.key==="catDecoys"){
   // Choose anew even when retrying the same practice checkpoint.
-  const real=Math.floor(Math.random()*4),fakeHp=240;
+  const real=Math.floor(catRand()*4),fakeHp=240;
   run.mem.cats=Array.from({length:4},(_,slot)=>slot===real?run.boss:{...run.boss,decoy:true,hp:fakeHp,max:fakeHp});
   const slots=run.mem.cats.map((cat,slot)=>({cat,x:W/2+(slot%2?106:-106),y:H/2-34+(slot<2?-106:106)}));
   if(prior)run.mem.catFormation={age:0,x:prior.x,y:prior.y,slots};
@@ -397,7 +418,7 @@ function animateCatFormation(dt){
 }
 function resumeContinue(){
  if(!run||run.done||menu!=="continueRun"||settings.practice||run.bonus)return;
- run.continues++;run.hitPending=0;SLASH.reset(run,true);if(run.slash)run.slash.bomb=null;recorded=null;void REPLAYS.stop(true);
+ run.continues++;REPLAYS.discardInput();run.hitPending=0;SLASH.reset(run,true);if(run.slash)run.slash.bomb=null;recorded=null;void REPLAYS.stop(true);
  run.lives=2;run.bombs=run.photo?0:3;run.bomb=run.ward=0;run.bombShow=null;run.bombFx=null;run.playerCut=0;
  clearField();run.shots=[];const p=run.player;p.x=W/2;p.y=393;p.inv=2.45;
  if(run.photo){run.photo.film=100;run.photo.charge=0;run.photo.autoCharge=0;run.photo.auto=null;run.photo.aim=null;run.photo.flash=null;run.photo.down=false;}
@@ -405,18 +426,20 @@ function resumeContinue(){
 }
 function renderEnding(){
  const e=run.ending,el=$("ending"),page=e.pages[e.index],bad=run.continues>0;
+ e.shownAt=performance.now();
  EPILOGUE.paint({panel:el,kicker:$("endingKicker"),heading:$("endingHeading"),copy:$("endingText")},page,bad);
  STORY.cue(EPILOGUE.track(page,bad),page.credit?1.1:.64);
  $("endingNext").textContent=e.index===e.pages.length-1?"リザルトへ":"次へ";
 }
-function nextEnding(){
- if(!run?.ending)return;
+function nextEnding(fromReplay=false){
+ if(!run?.ending||menu!=="ending"||(playback&&!fromReplay))return;
  const e=run.ending;
- if(e.index+1>=e.pages.length){dialogueSound("close");STORY.cue(null,.65);show("result");return;}
+ if(!playback)e.waits.push(Math.max(0,Math.round(performance.now()-e.shownAt)));
+ if(e.index+1>=e.pages.length){dialogueSound("close");STORY.cue(null,.65);if(playback){completePlayback();return;}show("result");prepareRecording();return;}
  dialogueSound(!e.pages[e.index].credit&&e.pages[e.index+1].credit?"credit":"step");e.index++;renderEnding();
 }
 function finish(win,abandoned=false){
- if(run.done)return;REPLAYS.paused(false);run.abandoned=abandoned;if(!win&&run.spell&&!run.spell.result){failCapture(abandoned?"途中終了":"ゲームオーバー");resolveCapture(false);}run.done=true;clearField();STORY.cue(null);run.win=win;if(win)sfx("win");if(!settings.practice&&!run.continues&&run.score>best){best=run.score;try{localStorage.setItem(scoreKey(settings.difficulty,run.bonus),String(best))}catch{}}
+ if(run.done)return;REPLAYS.paused(false);run.abandoned=abandoned;if(!win&&run.spell&&!run.spell.result){failCapture(abandoned?"途中終了":"ゲームオーバー");resolveCapture(false);}run.done=true;clearField();STORY.cue(null);run.win=win;if(win)sfx("win");if(playback){if(!startReplayEnding())completePlayback();return;}if(!settings.practice&&!run.continues&&run.score>best){best=run.score;try{localStorage.setItem(scoreKey(settings.difficulty,run.bonus),String(best))}catch{}}
  const newlyUnlocked=win&&!settings.practice&&!run.bonus&&!run.continues&&run.idx===MAIN_LAST&&settings.difficulty!=="easy"&&unlockBonus();
  $("resultTitle").textContent=win?(run.bonus?"SPELL DUEL CLEAR":run.continues?"EXTRA CLEAR / CONTINUE":"EXTRA CLEAR"):abandoned?"途中終了":"GAME OVER";
  $("resultDetail").textContent=(settings.practice?"練習記録 · ":"")+DIFFICULTY.labels[settings.difficulty]+" ／ SCORE "+run.score.toLocaleString()+" ／ GRAZE "+run.graze+" ／ 被弾 "+run.hits+" ／ スペル取得 "+(run.spellWins??0)+" / "+(run.spellTries??0)+(settings.god?"（記録対象外）":"");
@@ -425,24 +448,24 @@ if(run.bonus)$("resultDetail").textContent="おまけ部屋 / "+rushLabel(run.bo
  if(newlyUnlocked)$("resultDetail").textContent+=" ／ おまけ部屋 解放！";
  if(run.continues)$("resultDetail").textContent+=" ／ コンテニュー "+run.continues+" 回";
  if(run.photo)$("resultDetail").textContent+=" ／ 有効写真 "+run.photo.valid+" / "+run.photo.shots;
- if(win&&!settings.practice&&!run.bonus){run.ending={index:0,pages:EPILOGUE.pages(run.ship,run.continues>0)};renderEnding();show("ending");}
- else show("result");
- prepareRecording();
+ if(win&&!settings.practice&&!run.bonus){run.ending={index:0,pages:EPILOGUE.pages(run.ship,run.continues>0),waits:[]};renderEnding();show("ending");}
+ else {show("result");prepareRecording();}
 }
-function extend(id,label="EXTEND"){if(settings.spellPractice)return;
+function extend(id){if(settings.spellPractice)return;
  if(run.extends>=MAX_EXTENDS||run.awards.has(id))return;
  run.awards.add(id);run.extends++;run.lives++;sfx("extend");pulseHud("残機","#ffb9ce");pulseHud("EXTEND","#d9b6ff");
 }
 function awardGraze(hazard){
  hazard.grazed=true;run.graze++;run.score+=85;sfx("graze");
- if(grazeThresholds.includes(run.graze))extend("graze"+run.graze,"GRAZE EXTEND");
 }
-function grazeDisplay(r){
- const total=r?.graze??0;
- const next=(r?.extends??0)<MAX_EXTENDS?grazeThresholds.find(n=>n>total):undefined;
- return next?total+" / "+next:String(total);
+function grazeDisplay(r){return String(r?.graze??0);}
+// Each defeated guardian supplies one physical life item, not a score/graze award.
+function dropLife(x,y,id){
+ if(settings.spellPractice||run.bonus||run.extends>=MAX_EXTENDS||run.awards.has(id)||run.items.some(o=>o.lifeId===id&&!o.dead))return;
+ // The rare life resource is exempt from the ordinary item cap, and glides
+ // to the player after a brief visible pop. It cannot fall off the screen.
+ run.items.push({x:clamp(x,10,W-10),y:clamp(y,10,H-10),kind:"life",lifeId:id,age:0,vx:0,vy:-57});
 }
-function checkExtends(){extendThresholds.forEach((v,i)=>{if(run.score>=v)extend("score"+i)})}
 function endPhase(killed){
  if(run.donePhase)return;settleField();const final=!!run.boss&&bossFinal(run.idx);run.donePhase=final?DEFEAT_BREAK:PHASE_BREAK;run.boss&&(run.boss.damageable=false);
  if(run.step.route!==undefined)burstRouteUnits();
@@ -465,11 +488,11 @@ function endPhase(killed){
  resolveCapture(killed||!p.hp);
  run.score+=p.name?(killed||!p.hp?21000:4500):(killed?9500:1800);
  sfx("break");
- if(run.idx===MID_COUNT&&!settings.spellPractice){extend("midboss");drop(run.boss.x,run.boss.y,"bomb");}
+ if(run.idx===MID_COUNT&&!settings.spellPractice){if(killed)dropLife(run.boss.x,run.boss.y,"midboss");drop(run.boss.x,run.boss.y,"bomb");}
  if(!run.bonus&&!settings.spellPractice&&run.idx<MAIN_LAST){for(let i=0;i<7;i++)drop(run.boss.x+(i-3)*10,run.boss.y+i%2*9,i%3===0?"point":"power");}
  
  if((p.baseKey??p.key)==="frost")run.seasonExit={at:run.total};
- }checkExtends();
+ }
 }
 function fx(x,y,color,count=5){
  if(run.sparks.length>450)return;
@@ -495,13 +518,13 @@ const reflectPhoto=(x,y,foes,special)=>{
  const e=nearest(x,y,foes);const a=e?Math.atan2(e.y-y,e.x-x):-Math.PI/2;
  st(x,y,a,special?352:312,special?"photoSpecial":"photoReturn",SHIPS.MAX_BELL_DAMAGE);
 };
-function drop(x,y,kind){
- if(run.items.length>=145)return;run.items.push({x,y,kind,age:0,vx:(rand()-.5)*90,vy:-48-rand()*40});
+function drop(x,y,kind,hitReward=false){
+ if(run.items.length>=145&&!hitReward)return;run.items.push({x,y,kind,age:0,vx:(rand()-.5)*90,vy:-48-rand()*40,mag:hitReward,hitReward});
 }
 function targets(){if(run.mem.cats)return run.mem.cats.filter(e=>e.hp>0&&e.damageable);return run.boss&&run.boss.hp>0&&run.boss.damageable?[run.boss]:run.mem.chapter?[]:run.units.filter(x=>x.hp>0)}
 function nearest(x,y,arr){let pick=null,score=Infinity;for(const e of arr){const d=(x-e.x)**2+(y-e.y)**2;if(d<score){score=d;pick=e}}return pick}
 function damage(e,n,source){
- if(!e||e.hp<=0)return;
+ if(!e||e.hp<=0||(e.extendId&&e.y<0))return;
  if(settings.difficulty!=="easy"&&source==="bomb"&&run.step.name&&run.idx!==MAIN_LAST&&(e===run.boss||e.decoy)){
   if((e.barrierUntil??0)<run.total+.10){e.barrierUntil=run.total+.34;}
   if((run.mem.barrierNote??0)<=run.total){run.mem.barrierNote=run.total+1.45;tone(1570,702,.13,.11,"sine");}
@@ -523,14 +546,14 @@ function damage(e,n,source){
  }
  if(e.decoy){
   e.hp=Math.max(0,e.hp-n);e.flash=.07;sfx("impact");
-  if(e.hp===0){e.damageable=false;e.returnAt=run.time+5;fx(e.x,e.y,"#a9e68c",16);sfx("break");run.mem.catReprisals.push({x:e.x,y:e.y,at:run.time,n:0});run.mem.catShufflePending=(run.mem.catShufflePending??0)+1;}
+  if(e.hp===0){e.damageable=false;e.returnAt=run.time+5;fx(e.x,e.y,"#a9e68c",16);sfx("break",{variant:"small"});run.mem.catReprisals.push({x:e.x,y:e.y,at:run.time,n:0});run.mem.catShufflePending=(run.mem.catShufflePending??0)+1;}
   return;
  }
  e.hp-=n;e.flash=.07;sfx(e.hp<=e.max*.20?"weakImpact":"impact");
  if(e.hp<=0){fx(e.x,e.y,e===run.boss?"#ffd197":"#b0b8ff",e===run.boss?22:9);
  if(e===run.boss)endPhase(true);
- else {run.score+=e.big?2700:1350;sfx("break");run.enemyBreaks.push({x:e.x,y:e.y,r:e.big?36:22,age:0,mode:e.mode,big:e.big,artKind:ART.routeKind(e)});
-  drop(e.x,e.y,"point");
+ else {run.score+=e.big?2700:1350;sfx("break",{variant:e.big?"heavy":"small"});run.enemyBreaks.push({x:e.x,y:e.y,r:e.big?36:22,age:0,mode:e.mode,big:e.big,artKind:ART.routeKind(e)});
+  if(e.extendId)dropLife(e.x,e.y,e.extendId);drop(e.x,e.y,"point",source==="hit");
   if(e.big){drop(e.x-10,e.y,"power");drop(e.x+10,e.y,"power");}
   else if((e.i+e.seq)%2===0||e.stage||e.powerGuaranteed)drop(e.x,e.y,"power");
  }
@@ -549,7 +572,7 @@ function tickCats(){
  // Only defeating a decoy triggers an identity draw; elapsed time and respawns never do.
  mem.catShufflePending=0;
  // The current boss and every living decoy are equally eligible.
- const alive=cats.filter(c=>c.hp>0),swap=alive[Math.floor(Math.random()*alive.length)];
+ const alive=cats.filter(c=>c.hp>0),swap=alive[Math.floor(catRand()*alive.length)];
  if(swap!==b){
   const old=cats.indexOf(b),next=cats.indexOf(swap);
   [b.x,swap.x]=[swap.x,b.x];[b.y,swap.y]=[swap.y,b.y];
@@ -647,12 +670,32 @@ function getHit(){
  }
  commitHit();
 }
+// An actual miss deals a discrete screen-wide hit; normal destruction/drop rules
+// decide which enemies die. Boss phases remain in play even at one remaining HP.
+const MISS_DAMAGE=60;
+function hitCleanup(){
+ settleField(true);
+ if(run.donePhase||run.intro>0)return;
+ for(const e of targets().slice()){
+  if(e.hp<=0||e.x<0||e.x>W||e.y<0||e.y>H)continue;
+  const n=e===run.boss?Math.max(0,Math.min(MISS_DAMAGE,e.hp-1)):MISS_DAMAGE;
+  if(n>0)damage(e,n,"hit");
+ }
+}
+// A last life may end before the magnet animation can finish. Credit the
+// freshly earned point rewards once, without granting extra life/power.
+function collectFinalHitPoints(){
+ let score=0;
+ run.cancelItems=run.cancelItems.filter(o=>{if(o.white&&!o.dead){score+=20;return false}return true});
+ run.items=run.items.filter(o=>{if(o.hitReward&&o.kind==="point"&&!o.dead){score+=1850;return false}return true});
+ run.score+=score;if(score)sfx("item");
+}
 function commitHit(){
  const p=run.player;
- failCapture("被弾");SLASH.reset(run,true);run.hits++;if(run.photo){run.photo.aim=null;run.photo.film=Math.max(35,run.photo.film);}p.inv=2.45;sfx("hit");fx(p.x,p.y,"#ff7d9b",30);clearField();
+ failCapture("被弾");SLASH.reset(run,true);run.hits++;if(run.photo){run.photo.aim=null;run.photo.film=Math.max(35,run.photo.film);}p.inv=2.45;sfx("hit");fx(p.x,p.y,"#ff7d9b",30);hitCleanup();
  if(settings.god){return}
- if(settings.spellPractice){run.lives=0;finish(false);return;}
- run.lives--;pulseHud("残機","#ff8199");if(run.ship==="power"){run.shipState.charge=0;run.shipState.hold=0;}if(run.lives<=0){if(settings.practice||run.bonus)finish(false);else {paint(performance.now());show("continueRun");}return}
+ if(settings.spellPractice){run.lives=0;collectFinalHitPoints();finish(false);return;}
+ run.lives--;pulseHud("残機","#ff8199");if(run.ship==="power"){run.shipState.charge=0;run.shipState.hold=0;}if(run.lives<=0){collectFinalHitPoints();if(settings.practice||run.bonus)finish(false);else {paint(performance.now());show("continueRun");}return}
  const lost=Math.min(run.power,20);run.power-=lost;for(let i=0;i<Math.round(lost/5);i++)drop(p.x+(i-1.5)*10,p.y-75,"recoveryPower");
  run.bombs=run.photo?0:3;p.x=W/2;p.y=393;if(!run.photo)pulseHud("ボム","#a8f7d6");
 }
@@ -709,7 +752,51 @@ function routeChapterTick(p,dt){
  if(c.age+1e-8>=c.duration){run.mem.chapterDone=c.idx;run.mem.chapter=null;}
  return true;
 }
+// Guardians are independent of the ordinary formation scripts: the existing
+// route clock, spawns, and chapter boundaries remain intact on every difficulty.
 function routeTick(p,dt){
+ const guardians=run.units.filter(e=>e.extendId&&e.hp>0);
+ run.units=run.units.filter(e=>!e.extendId);
+ routeTickBase(p,dt);
+ if(run.donePhase)return;
+ run.units.push(...guardians);
+ lifeKeeperTick(p,dt);
+}
+function lifeKeeperTick(p,dt){
+ if(settings.spellPractice||run.bonus)return;
+ const rear=p.route===1,start=rear?18:19,mode=settings.difficulty;
+ const lifeId=rear?"guardianB":"guardianA";
+ if(run.time>=start&&!run.mem.lifeKeeperSpawned){
+  run.mem.lifeKeeperSpawned=true;
+  const hp=(rear?{easy:340,normal:440,hard:560}:{easy:220,normal:300,hard:380})[mode];
+  run.units.push({x:W/2,y:-22,base:W/2,y0:-22,dx:0,dy:0,age:0,moveAge:0,hp,max:hp,big:true,side:1,i:0,seq:0,stage:rear,kind:"minion",mode:"lifeKeeper",artKind:rear?"hour":"lamp",fire:1.4,shotsDone:0,extendId:lifeId});
+  run.spawned=(run.spawned??0)+1;
+ }
+ for(const e of run.units){
+  if(!e.extendId||e.hp<=0)continue;
+  const ox=e.x,oy=e.y;e.age+=dt;e.freeze=Math.max(0,(e.freeze??0)-dt);e.moveAge+=(e.freeze>0?0:dt);
+  const a=e.moveAge,u=clamp(a/.9,0,1),leave=clamp((e.age-9.8)/1.2,0,1),ease=q=>q*q*(3-2*q);
+  e.x=W/2+13*Math.sin(a*.8)*u;
+  e.y=lerp(-22,94,ease(u))-122*ease(leave);e.dx=(e.x-ox)/dt;e.dy=(e.y-oy)/dt;
+  if(e.age<9.8&&e.age>=e.fire&&e.y>25){
+   const n=e.shotsDone++,count=mode==="hard"?20:mode==="normal"?16:12;
+   e.fire=e.age+(mode==="hard"?1.17:mode==="normal"?1.38:1.68);e.lastFire=e.age;
+   const gap=Math.PI/2+Math.sin(n*.8)*.37,spin=n*.31;
+   for(let j=0;j<count;j++){
+    const ang=j*TAU/count+spin;
+    if(Math.abs(Math.atan2(Math.sin(ang-gap),Math.cos(ang-gap)))<.31)continue;
+    shot(e.x,e.y,ang,(rear?108:91)+(j%2)*13,j%2?"#ffda9c":"#c7c1ff",5.6,{kind:rear?"routeGem":"routeBell",hitR:4.6,life:6});
+   }
+   if(n%2===1&&mode!=="easy"){
+    const aim=Math.atan2(run.player.y-e.y,run.player.x-e.x);
+    for(let j=-1;j<=1;j++)shot(e.x,e.y,aim+j*.19,mode==="hard"?147:124,"#ffb4ac",5.7,{kind:"routeGem",hitR:4.7});
+   }
+  }
+ }
+ // An escaped guardian is simply gone, not defeated; never award a life here.
+ run.units=run.units.filter(e=>!e.extendId||e.hp>0&&e.age<11.0);
+}
+function routeTickBase(p,dt){
  if(p.easy){EASY.route(run,dt,{W,H,shot,finish:endPhase,outside:routeUnitOutside});return;}
  if(window.ROUTE_REBUILD&&(settings.difficulty==="hard"||settings.difficulty==="normal"&&p.route===0)){
   ROUTE_REBUILD.route(run,dt,{W,H,shot,laser:addLaser,fx,rand,finish:endPhase,outside:routeUnitOutside,difficulty:settings.difficulty});return;
@@ -983,6 +1070,7 @@ function tickProjectiles(dt,S){
   const wasMirrored=b.mirrored;if(b.update)b.update(b,S);if(b.mirrored&&!wasMirrored)sfx("mirror");if(b.dead)continue;
   if(b.curve){const a=b.curve*moveDt,c=Math.cos(a),s=Math.sin(a),vx=b.vx;b.vx=vx*c-b.vy*s;b.vy=vx*s+b.vy*c;}
   b.vx+=b.ax*moveDt;b.vy+=b.ay*moveDt;b.x+=b.vx*moveDt;b.y+=b.vy*moveDt;
+  if(run.slash)SLASH.attract(run,b,moveDt);
   const jumped=(run.mem.dignity&&DIGNITY.afterMove(b,ox,oy,S,run.mem.dignity))||DIFFICULTY.afterMove(b,ox,oy,S,run.mem.relic);if(jumped)sfx("mirror");if(b.dead)continue;
   if(!Number.isFinite(b.x+b.y)||b.age>b.life||(!b.keep&&(b.x<-90||b.x>W+90||b.y<-90||b.y>H+90))){b.dead=true;continue}
   if(b.harmless||b.active===false||b.age<(b.arm??.05)||run.donePhase)continue;
@@ -1008,6 +1096,7 @@ function tickProjectiles(dt,S){
     const turn=(s.kind==="heavySeal"?1.66:isPhoto?9.6:s.kind==="returnSeal"?6.1:5.1)*dt;s.a+=clamp(dif,-turn,turn);}
    const a=s.a+(s.kind==="heavySeal"?Math.sin(s.age*10)*.22:0);s.vx=Math.cos(a)*s.v;s.vy=Math.sin(a)*s.v;
   }
+  if(run.slash)SLASH.trailFlight(s);
   s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.age>(s.kind==="heavySeal"?5.7:2.8)||s.y<-46||s.y>H+40||s.x<-55||s.x>W+55){s.dead=true;if(s.kind==="powerBell")SHIPS.bellMiss(run);continue}
   if(run.intro>0||run.donePhase)continue;
@@ -1027,16 +1116,16 @@ function tickProjectiles(dt,S){
 }
 function pickup(dt){
  const p=run.player;for(const o of run.items){o.age+=dt;const d=Math.hypot(p.x-o.x,p.y-o.y);
- if(p.y<113||d<(p.focus>.5?53:40))o.mag=true;
- if(o.mag&&d>1){const speed=145+Math.min(220,o.age*95);o.vx=(p.x-o.x)/d*speed;o.vy=(p.y-o.y)/d*speed;}
+ if(o.kind==="life"?o.age>=.36:p.y<113||d<(p.focus>.5?53:40))o.mag=true;
+ if(o.mag&&d>1){const speed=o.kind==="life"?330+Math.min(180,o.age*180):145+Math.min(220,o.age*95);o.vx=(p.x-o.x)/d*speed;o.vy=(p.y-o.y)/d*speed;}
  else if(!o.mag){o.vy=Math.min(o.vy+dt*145,67);o.vx*=Math.pow(.29,dt);}
- if(d<11){o.dead=true;sfx("item");if(run.photo&&["power","recoveryPower","bomb"].includes(o.kind)){PHOTO.lower(run,o.kind==="bomb"?45:8);run.score+=325;}
+ if(d<11){o.dead=true;if(o.kind==="life"){extend(o.lifeId);continue;}sfx("item");if(run.photo&&["power","recoveryPower","bomb"].includes(o.kind)){PHOTO.lower(run,o.kind==="bomb"?45:8);run.score+=325;}
  else if(o.kind==="power"||o.kind==="recoveryPower"){const gain=o.kind==="recoveryPower"?5:run.idx===0?(run.power<30?2:1):3;run.power=Math.min(80,run.power+gain);run.score+=325}
  else if(o.kind==="bomb"){const prevBombs=run.bombs;run.bombs=Math.min(8,run.bombs+1);if(run.bombs>prevBombs)pulseHud("ボム","#a8f7d6")}
  else run.score+=1850;
  }
  o.x+=o.vx*dt;o.y+=o.vy*dt;
- }run.items=run.items.filter(o=>!o.dead&&o.y<H+25);checkExtends();
+ }run.items=run.items.filter(o=>!o.dead&&o.y<H+25);
 }
 // Final boss settlement has no live collisions or new attacks.
 // The fixed simulation clock is slowed by advance(), including items/particles.
@@ -1346,9 +1435,18 @@ function viewport(t){
  }
  if(!run.donePhase)DIFFICULTY.sheepArt(ctx,run.step.key,run.mem,run.time,W,H);
  for(const beam of run.beams)drawBeam(beam);
- if(run.items.length){for(const o of run.items){const c=o.kind==="power"||o.kind==="recoveryPower"?"#ff8c86":o.kind==="bomb"?"#85efc3":"#8dcaff";ctx.fillStyle=c;ctx.fillRect(o.x-4,o.y-4,8,8);ctx.fillStyle="#192039";ctx.fillRect(o.x-3,o.y-3,6,6);text(run.photo&&o.kind!=="point"?"F":o.kind==="power"||o.kind==="recoveryPower"?"P":o.kind==="bomb"?"B":"•",o.x,o.y+2.2,6,c,"monospace","center");}}
+ if(run.items.length){for(const o of run.items){if(o.kind==="life"){
+  ctx.save();ctx.strokeStyle="#fff1bc";ctx.lineWidth=1;ctx.fillStyle="#862957";ctx.beginPath();ctx.arc(o.x,o.y,11,0,TAU);ctx.fill();ctx.stroke();
+  if(!uiArt("life",o.x-7,o.y-8,14,14))text("♥",o.x,o.y+3,12,"#ffb9ce","system-ui","center");
+  text("1UP",o.x,o.y+18,8,"#ffcae2","monospace","center");ctx.restore();continue;
+ }const c=o.kind==="power"||o.kind==="recoveryPower"?"#ff8c86":o.kind==="bomb"?"#85efc3":"#8dcaff";ctx.fillStyle=c;ctx.fillRect(o.x-4,o.y-4,8,8);ctx.fillStyle="#192039";ctx.fillRect(o.x-3,o.y-3,6,6);text(run.photo&&o.kind!=="point"?"F":o.kind==="power"||o.kind==="recoveryPower"?"P":o.kind==="bomb"?"B":"•",o.x,o.y+2.2,6,c,"monospace","center");}}
  for(const e of run.units){
-  if(e.big){ctx.strokeStyle="#f5b07d86";ctx.beginPath();ctx.ellipse(e.x,e.y,17,10,t*.65,0,TAU);ctx.stroke();ctx.fillStyle="#302a43";ctx.fillRect(e.x-14,e.y-15,28,2);ctx.fillStyle="#ffd092";ctx.fillRect(e.x-14,e.y-15,28*clamp(e.hp/e.max,0,1),2);}
+  if(e.extendId){
+   ctx.save();ctx.strokeStyle="#ffd7a1";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(e.x,e.y,24,21,0,0,TAU);ctx.stroke();
+   ctx.strokeStyle="#f4b5dfaa";ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(e.x,e.y,28,t*.9,t*.9+TAU);ctx.stroke();ctx.setLineDash([]);
+   uiGauge(e.x-24,e.y-33,48,7,e.hp/e.max,"#ffc26d");
+   if(!uiArt("life",e.x-6,e.y-47,12,12))text("♥",e.x,e.y-37,11,"#ffb4d6","system-ui","center");ctx.restore();
+  }else if(e.big){ctx.strokeStyle="#f5b07d86";ctx.beginPath();ctx.ellipse(e.x,e.y,17,10,t*.65,0,TAU);ctx.stroke();ctx.fillStyle="#302a43";ctx.fillRect(e.x-14,e.y-15,28,2);ctx.fillStyle="#ffd092";ctx.fillRect(e.x-14,e.y-15,28*clamp(e.hp/e.max,0,1),2);}
   ART.route(ctx,e,t);
  }
  const b=run.boss;
@@ -1385,6 +1483,7 @@ function viewport(t){
  if(run.step.key==="quantumCat"&&!run.donePhase)DIFFICULTY.quantumLayer(ctx,run.mem,run.time,W);
  if(!dialog&&!run.done)SCENERY.ring(ctx,run.player.x,run.player.y,bombLessMotion.matches?0:t,run.player.focus,"player");
  for(const b of run.bullets)drawBullet(b);
+
  drawSettlement();
  for(const f of run.sparks){ctx.globalAlpha=1-f.age/f.life;circle(f.x,f.y,1.5,f.color)}ctx.globalAlpha=1;
  if(run.bombShow)drawBomb();
@@ -1589,12 +1688,12 @@ function hud(){
  }
  text(run?.bonus?"真剣勝負  "+(run.idx-bonusStart(run.bonus)+1)+"/5":DIFFICULTY.labels[settings.difficulty],x,335,10,"#ffda9f");
  const stage=run?.step, label=stage?.route!==undefined?"道中 "+(stage.route+1):run?.boss?.kind==="sheep"?"迷える子羊？":run?.boss?.kind==="cat"?"吾輩ちゃん":"待機中";
- text(label,x,355,17,"#f7d3be","Yu Mincho");text(settings.practice&&run?(settings.spellPractice?"SPELL PRACTICE":settings.god?"PRACTICE / NO DEATH":"PRACTICE"):"NORMAL RUN",x,379,9,"#8eb5bd","monospace");
+ text(label,x,355,17,"#f7d3be","Yu Mincho");text(playback?"REPLAY / ESC: 終了":settings.practice&&run?(settings.spellPractice?"SPELL PRACTICE":settings.god?"PRACTICE / NO DEATH":"PRACTICE"):"NORMAL RUN",x,379,9,"#8eb5bd","monospace");
  if(settings.practice&&run)text("HIT × "+run.hits,608,379,10,"#ffa0b9","monospace","right");
  if(run?.slash){
-  const q=run.slash.charge/SLASH.CHARGE;
+  const deployed=run.slash.waves.length>0,lens=run.slash.lensHeld,q=run.slash.charge/SLASH.CHARGE;
   uiGauge(x,403,180,9,q,q>=1?"#f0ffca":"#8feacf");
-  text("居合の溜め",x,400,10,"#d0ffe2");text(q>=1?"READY":Math.floor(q*100)+" %",608,400,10,"#d0ffe2","monospace","right");
+  text("旋風の溜め",x,400,10,"#d0ffe2");text(lens?"集束中":deployed?"展開中":q>=1?"READY":Math.floor(q*100)+" %",608,400,10,lens||deployed?"#edc78b":"#d0ffe2",lens||deployed?"system-ui":"monospace","right");
  }
  if(run?.ship==="power"){const q=run.shipState.charge/10;uiGauge(x,403,180,9,q,"#e7a6ff");text("鈴の共鳴 ×"+(1+2*q).toFixed(2),x,400,10,"#e9bfff");}
  if(run?.photo){
@@ -1603,7 +1702,7 @@ function hud(){
   bar(402,q,ready?"#ffe39b":"#8ee2f3");text("全画面撮影",x,396,10,"#b9e7ef");text(ready?"READY":c.charge+" / "+PHOTO.SPECIAL_COST,608,396,10,ready?"#ffe8ac":"#b9e7ef","monospace","right");
   bar(424,c.autoCharge/PHOTO.AUTO_COST,"#c9a2ff");text("オートフィルム",x,418,10,"#e2c7ff");text(auto?(PHOTO.AUTO_TIME-auto.age).toFixed(1)+" s":c.autoCharge+" / "+PHOTO.AUTO_COST,608,418,10,"#e2c7ff","monospace","right");
  }
- text(run?.photo?(run.photo.charge>=PHOTO.SPECIAL_COST?"Z  撮影    X  全画面":"Z  撮影    X  枠回転"):"Z  SHOT    X  BOMB",x,run?.photo?446:432,9,"#bfc6d5",run?.photo?"system-ui":"monospace");text(run?.photo?"SHIFT+Z 巻上げ  SHIFT+X 枠回転":run?.slash?"SHIFT+Z 溜め → 離して斬撃":"SHIFT  FOCUS",x,run?.photo?460:448,9,"#bfc6d5",run?.photo?"system-ui":"monospace");
+ text(run?.photo?(run.photo.charge>=PHOTO.SPECIAL_COST?"Z  撮影    X  全画面":"Z  撮影    X  枠回転"):"Z  SHOT    X  BOMB",x,run?.photo?446:432,9,"#bfc6d5",run?.photo?"system-ui":"monospace");text(run?.photo?"SHIFT+Z 巻上げ  SHIFT+X 枠回転":run?.slash?"SHIFT+Z 溜め → 離して旋風":"SHIFT  FOCUS",x,run?.photo?460:448,9,"#bfc6d5",run?.photo?"system-ui":"monospace");
 }
 function paint(now){
  TITLE.draw(now);
@@ -1615,21 +1714,67 @@ function paint(now){
  ctx.setTransform(pw/640,0,0,ph/480,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.filter="none";ctx.shadowBlur=0;ctx.imageSmoothingEnabled=false;
  ctx.fillStyle="#101727";ctx.fillRect(0,0,640,480);viewport(run?.total??now*.0005);
  const bombFX=bombEffects(run);if(bombFX.alpha>0){ctx.save();ctx.globalAlpha=bombFX.alpha;ctx.fillStyle=run.ship==="power"?"#e5cdff":"#fff1cd";ctx.fillRect(OX,OY,W,H);ctx.restore();}
- outerFrame();hud();if(dialog)drawTalk();else drawSpell();if(run&&(!menu||menu==="result"||menu==="ending"))REPLAYS.frame(screen,now);
+ outerFrame();hud();if(dialog)drawTalk();else drawSpell();
 }
+
+function stopPlayback(message){
+ playback=null;run=null;dialog=null;acc=0;bombQueued=false;SE.bellLoop(actx,master,false);STORY.cue("title");show("replays");
+ // loadReplays() is asynchronous. Preserve the final status once the selection has loaded.
+ const st=$("replayStatus");setTimeout(()=>{if(menu==="replays")st.textContent=message;},180);
+}
+function playbackMatches(p){return !!p&&JSON.stringify(replaySnapshot())===JSON.stringify(p.data.final)&&p.data.events[p.pos]?.[0]===2&&p.ticks===p.data.ticks;}
+function startReplayEnding(){
+ const p=playback;if(!p?.data.ending)return false;
+ const pages=EPILOGUE.pages(run.ship,false);
+ if(!playbackMatches(p)||!run.win||settings.practice||run.bonus||run.continues||pages.length!==p.data.ending.length){stopPlayback("再生のずれを検出しました（エンディング）。");return true;}
+ p.endingElapsed=0;p.inEnding=true;p.budget=0;run.ending={index:0,pages,waits:[]};renderEnding();show("ending");return true;
+}
+function completePlayback(){
+ const p=playback,same=playbackMatches(p);
+ stopPlayback(same?(p.inEnding?"再生完了：記録と最終結果が一致しました。エンディングまで再生済み。":"再生完了：記録と最終結果が一致しました。"):"再生のずれを検出しました（記録と結果が一致しません）。");
+}
+function replayAdvance(dt,live){
+ const p=playback;if(!p)return;
+ if(live.pause&&!prev.pause){stopPlayback("リプレイを終了しました。");return;}
+ if(document.hidden)return;
+ if(p.inEnding){
+  p.endingElapsed+=dt*1000;
+  const wait=p.data.ending[run.ending.index];
+  if(p.endingElapsed>=wait){p.endingElapsed-=wait;nextEnding(true);}return;
+ }
+ p.budget=Math.min(.25,p.budget+dt);
+ for(let i=0;i<64&&playback===p;i++){
+  const e=p.data.events[p.pos];if(!e){stopPlayback("操作データが途中で終了しました。");break;}
+  if(e[0]===2){if(p.ticks!==p.data.ticks){stopPlayback("再生のずれを検出しました。");break;}finish(!!p.data.result.win,!!p.data.result.abandoned);break;}
+  if(p.awaitEnd){stopPlayback("再生のずれを検出しました（途中でゲームオーバー）。");break;}
+  if(e[0]===1){
+   if(!dialog){stopPlayback("再生のずれを検出しました（会話開始位置）。");break;}
+   if(p.budget+1e-9<e[3])break;
+   p.budget-=e[3];p.pos++;prev=REPLAYS.unpack(e[2]);advanceTalk(e[3],REPLAYS.unpack(e[1]));continue;
+  }
+  if(dialog){stopPlayback("再生のずれを検出しました（会話終了位置）。");break;}
+  const cost=DT/defeatScale(run);if(p.budget+1e-9<cost)break;
+  p.budget-=cost;if(!p.left)p.left=e[2];p.ticks++;if(!--p.left)p.pos++;
+  const input=REPLAYS.unpack(e[1]);p.lastInput=input;simulate(DT,input,!!(e[1]&512));
+  if(playback!==p||p.inEnding)break;
+  if(p.ticks%600===0){const exp=p.data.checks[p.check++];if(!exp||JSON.stringify([p.ticks,...replaySnapshot()])!==JSON.stringify(exp)){stopPlayback("再生のずれを検出しました（照合点 "+p.ticks+"）。");break;}}
+ }
+}
+
 function advance(now){
  const dt=clamp((now-lastFrame)/1000,0,.065);lastFrame=now;
  const wasMenu=!!menu;const input=INPUT.poll();STORY.tick(dt,(menu&&run&&!run.done?.37:1)*TITLE.volume("bgm"));
+ if(playback){replayAdvance(dt,input);if(playback&&run&&!dialog)enemyAudio.flush(run.total);if(playback)SE.bellLoop(actx,master,bellWanted(playback.lastInput));prev=input;paint(now);requestAnimationFrame(advance);return;}
  if(input.pause&&!prev.pause&&run&&!run.done&&!menu)show("pause");
- if(!menu&&!wasMenu&&dialog){advanceTalk(dt,input);acc=0;bombQueued=false;}
+ if(!menu&&!wasMenu&&dialog){REPLAYS.recordTalk(dt,input,prev);advanceTalk(dt,input);acc=0;bombQueued=false;}
  else if(!menu&&!wasMenu&&run&&!run.done){acc+=dt*defeatScale(run);bombQueued ||= input.bomb&&!prev.bomb;
-  while(acc+1e-9>=DT){const wasDefeat=!!run.defeat;simulate(DT,input,bombQueued);bombQueued=false;acc-=DT;if(run.done||dialog||menu||wasDefeat!==!!run.defeat){acc=0;break}}
+  while(acc+1e-9>=DT){const wasDefeat=!!run.defeat;REPLAYS.recordTick(input,bombQueued);simulate(DT,input,bombQueued);if(run&&!run.done)REPLAYS.checkInput(replaySnapshot());bombQueued=false;acc-=DT;if(run.done||dialog||menu||wasDefeat!==!!run.defeat){acc=0;break}}
  }else {acc=0;bombQueued=false;}
  if(run&&!menu&&!dialog)enemyAudio.flush(run.total);
  SE.bellLoop(actx,master,bellWanted(input));
  prev=input;paint(now);requestAnimationFrame(advance);
 }
-window.GAME={activeMenu,hasMenu:()=>!!menu,menuBack,inspect:()=>run?{ship:run.ship,difficulty:settings.difficulty,relicStage:run.mem.relic?.stage??null,relicSwaps:run.mem.relic?.swaps??0,charge:run.shipState.charge,photoCharge:run.photo?.charge??null,photoSpecials:run.photo?.specials??0,photoAutoCharge:run.photo?.autoCharge??null,photoAutoTime:run.photo?.auto?.age??null,conversions:run.shipState.converted,landed:run.shipState.landed,missed:run.shipState.lost,ward:run.ward,bossFreeze:run.boss?.freeze??0,burstRadius:run.bursts[0]?.r??0,shotKinds:run.shots.reduce((a,s)=>(a[s.kind]=(a[s.kind]??0)+1,a),{}),topWarning:!!run.mem.topWatch,at:run.idx,step:run.step.label??run.step.key??run.step.route,time:run.time,intro:run.intro,score:run.score,lives:run.lives,bombs:run.bombs,power:run.power,graze:run.graze,hits:run.hits,bullets:run.bullets.length,beams:run.beams.length,beamLive:run.beams.filter(b=>b.age>=b.warn&&b.age<b.warn+b.live).length,bombAge:run.bombShow?.age??0,bombBlasts:run.bombShow?.lamps.filter(l=>l.burst>0).length??0,arrival:run.arrival?.age??null,storyOn:settings.story,dialog:dialog?.id??null,dialogLine:dialog?.index??null,bgm:STORY.status(),spawned:run.spawned??0,bossHp:run.boss?.hp??null,bossMax:run.boss?.max??null,bossX:run.boss?.x??null,bossY:run.boss?.y??null,unitHp:run.units.map(u=>u.max),options:Math.floor(run.power/20),lanterns:Array.from({length:Math.floor(run.power/20)},(_,i)=>optionPosition(i)),fireCount:run.shots.filter(s=>s.kind==="flame").length,routeMode:run.step.route===undefined?null:routeSegmentsFor(run.step,settings.difficulty)[run.mem.seg]?.mode,bombLeft:run.bomb,inv:run.player.inv,x:run.player.x,y:run.player.y,focus:run.player.focus,god:settings.god,done:run.done,win:run.win,menu}:null};
+window.GAME={activeMenu,hasMenu:()=>!!menu,menuBack,inspect:()=>run?{ship:run.ship,difficulty:settings.difficulty,relicStage:run.mem.relic?.stage??null,relicSwaps:run.mem.relic?.swaps??0,charge:run.shipState.charge,photoCharge:run.photo?.charge??null,photoSpecials:run.photo?.specials??0,photoAutoCharge:run.photo?.autoCharge??null,photoAutoTime:run.photo?.auto?.age??null,conversions:run.shipState.converted,landed:run.shipState.landed,missed:run.shipState.lost,ward:run.ward,bossFreeze:run.boss?.freeze??0,burstRadius:run.bursts[0]?.r??0,shotKinds:run.shots.reduce((a,s)=>(a[s.kind]=(a[s.kind]??0)+1,a),{}),topWarning:!!run.mem.topWatch,at:run.idx,step:run.step.label??run.step.key??run.step.route,time:run.time,intro:run.intro,score:run.score,lives:run.lives,bombs:run.bombs,power:run.power,graze:run.graze,hits:run.hits,bullets:run.bullets.length,beams:run.beams.length,beamLive:run.beams.filter(b=>b.age>=b.warn&&b.age<b.warn+b.live).length,bombAge:run.bombShow?.age??0,bombBlasts:run.bombShow?.lamps.filter(l=>l.burst>0).length??0,arrival:run.arrival?.age??null,storyOn:settings.story,dialog:dialog?.id??null,dialogLine:dialog?.index??null,bgm:STORY.status(),spawned:run.spawned??0,bossHp:run.boss?.hp??null,bossMax:run.boss?.max??null,bossX:run.boss?.x??null,bossY:run.boss?.y??null,unitHp:run.units.map(u=>u.max),extends:run.extends,guardians:run.units.filter(e=>e.extendId).map(e=>({id:e.extendId,hp:e.hp,max:e.max,x:e.x,y:e.y,age:e.age})),lifeItems:run.items.filter(e=>e.kind==="life").map(e=>({id:e.lifeId,x:e.x,y:e.y})),options:Math.floor(run.power/20),lanterns:Array.from({length:Math.floor(run.power/20)},(_,i)=>optionPosition(i)),fireCount:run.shots.filter(s=>s.kind==="flame").length,routeMode:run.step.route===undefined?null:routeSegmentsFor(run.step,settings.difficulty)[run.mem.seg]?.mode,bombLeft:run.bomb,inv:run.player.inv,x:run.player.x,y:run.player.y,focus:run.player.focus,god:settings.god,done:run.done,win:run.win,menu}:null};
 window.addEventListener("keydown",e=>{
  if(menu!=="boot"||e.repeat||!["Enter","Space","KeyZ"].includes(e.code))return;
  e.preventDefault();e.stopImmediatePropagation();

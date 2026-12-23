@@ -1,17 +1,17 @@
-/* Original supplied WAV cues; synthesis is retained as a fallback. No game-state changes. */
+/* User-reviewed SE selections; old and new sounds coexist by enemy type. Synthesis is retained as fallback. */
 (()=>{
 "use strict";
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const audioRoot=new URL("audio/se/",document.currentScript.src);
-const cueFiles=["bell_fire","back","bell","bomb","camera","enemy","extend","fox","graze","hit","item","kill","mirror","miss","next","ok","select","shot","spell","weak","wind"];
+const cueFiles=["bell_fire","back","bell","bomb","camera","enemy","extend","fox","graze","hit","item","kill","mirror","miss","next","ok","select","shot","spell","weak","wind","kill_heavy","enemy_legacy_fox","enemy_legacy_next","enemy_legacy_wind"];
 // [file, mix gain, pitch, minimum wall-clock interval]. High-frequency sounds
 // are gated again here to avoid a pile-up when multiple bullets hit in one tick.
 const cues={
- shot:["shot",.73,1,.080],fox:["fox",.38,1.18,.18],mirror:["mirror",.62,1,.22],bell:["bell",.49,1,.22],enemy:["enemy",.65,1,.08],
+ shot:["shot",.73,1,.080],fox:["fox",.38,1.18,.18],mirror:["mirror",.62,1,.22],bell:["bell",.37,1,.22],enemy:["enemy",.65,1,.08],
  item:["item",.74,1,.05],hitWindow:["select",.55,.72,.09],deathbomb:["bomb",.58,1.22,.18],
  slashReady:["extend",.40,1.36,.24],slashRelease:["wind",.88,1,.13],bomb:["bomb",.86,1,.5],
  card:["mirror",.47,1.19,.20],break:["kill",.72,1,.18],extend:["extend",.85,1,.22],
- graze:["graze",.76,1,.09],burstBell:["bell",.12,.77,.22],blast:["bomb",.44,.83,.14],
+ graze:["graze",.76,1,.09],burstBell:["bell",.09,.77,.22],blast:["bomb",.44,.83,.14],
  whirl:["wind",.45,1.40,.14],laser:["enemy",.80,.61,.18],
  impact:["hit",.68,1,.06],weakImpact:["weak",.74,1,.06],line:["next",.53,1,.08],
  capture:["extend",.77,1.14,.20],camera:["camera",.83,1,.12],photoHit:["ok",.73,1.04,.12],
@@ -22,16 +22,16 @@ const cues={
  talkOpen:["ok",.62,1,.10],talkClose:["back",.61,1,.10],talkStep:["next",.73,1,.075],
  talkReveal:["select",.57,1.15,.07],talkCredit:["ok",.72,1.14,.12],
  talkPlayer:["next",.46,1.18,.075],talkSheep:["next",.46,.91,.075],talkCat:["next",.46,.76,.075],
- // Family differences use pitch and level, with bell/fox/mirror textures
- // reserved for their own patterns rather than arbitrary sound per particle.
+ // Original enemy voices; dedicated old fox/next/wind files preserve the selected player SE.
+ // Keep the user-approved quieter bell adjustment.
  voice_dart:["enemy",.65,1.05,.080],voice_weave:["enemy",.59,1.20,.08],
  voice_mote:["enemy",.52,1.40,.08],voice_cannon:["enemy",.88,.65,.15],
  voice_fleece:["enemy",.65,.85,.09],voice_stitch:["enemy",.56,1.15,.08],
- voice_luminous:["fox",.41,1.12,.19],voice_violet:["enemy",.61,1.01,.08],
- voice_paper:["next",.58,.85,.08],voice_leaf:["next",.54,1.06,.09],
+ voice_luminous:["enemy_legacy_fox",.41,1.12,.19],voice_violet:["enemy",.61,1.01,.08],
+ voice_paper:["enemy_legacy_next",.58,.85,.08],voice_leaf:["enemy_legacy_next",.54,1.06,.09],
  voice_ice:["enemy",.62,1.37,.09],voice_mirror:["enemy",.59,1.14,.09],
- voice_paw:["enemy",.83,.79,.13],voice_zenith:["fox",.42,1.29,.18],
- voice_bell:["bell",.44,1.25,.24],voice_beam:["wind",.55,.89,.2]
+ voice_paw:["enemy",.83,.79,.13],voice_zenith:["enemy_legacy_fox",.42,1.29,.18],
+ voice_bell:["bell",.33,1.25,.24],voice_beam:["enemy_legacy_wind",.55,.89,.2]
 };
 const contexts=new WeakMap(), graphs=new WeakMap();
 const totals={played:0,unready:0,failed:0,throttled:0,byId:Object.create(null)};
@@ -58,7 +58,7 @@ function graph(ctx,bus){
 }
 function sample(ctx,bus,id,opts={}){
  const cue=cues[id];if(!cue||!ctx||!bus||ctx.state!=="running")return false;
- const [name,level,pitch,gap]=cue,s=state(ctx),buffer=s.buffers.get(name);
+ const [base,level,pitch,gap]=cue,name=id==="break"&&opts.variant!=="small"?"kill_heavy":base,s=state(ctx),buffer=s.buffers.get(name);
  if(!buffer){void preload(ctx);totals.unready++;return false;}
  const now=ctx.currentTime,g=graph(ctx,bus),when=now+clamp(opts.delay??0,0,.25);
  if(when-(g.last.get(id)??-Infinity)<gap-1e-5){totals.throttled++;return true;}

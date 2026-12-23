@@ -146,10 +146,20 @@ const shots={
   for(const dir of [-1,1]){
    const tx=clamp(ex+dir*62,12,S.W-12),ty=y+74;
    S.laser(ex,y,tx,ty,{color:late?"#bbf2b2":"#dbf2ff",width:5.5,warn:1.05,live:.82,fade:.38,grow:.5});
-   (S.mem.easySprigs??=[]).push({x:tx,y:ty,dir,c,at:S.t+1.52});
+   // First blossom stays geometric; the alternating windblown flower aims once at release.
+   // Later in the thaw every tree has one such sprig, rather than increasing bullet speed.
+   (S.mem.easySprigs??=[]).push({x:tx,y:ty,dir,c,late,at:S.t+1.52,drift:(late||n%2===0)&&dir===s});
   }
  });
-  for(const p of S.mem.easySprigs??[]){if(p.done||S.t<p.at)continue;p.done=true;for(let j=0;j<3;j++)emit(S,p.x,p.y,D+p.dir*(.12+j*.16),70+j*10,p.c,5.0,"frostPetal");}
+  for(const p of S.mem.easySprigs??[]){
+   if(p.done||S.t<p.at)continue;p.done=true;
+   for(let j=0;j<5;j++)emit(S,p.x,p.y,D+p.dir*(-.21+j*.17),76+j*6,p.c,5.0,"frostPetal");
+   if(p.drift){
+    const a=aim(S,p.x,p.y),color=p.late?"#ffc49f":"#e1eeff";
+    // Three readable petals laid out with a broad graze-safe escape lane. Fixed direction after launch.
+    fan(S,p.x,p.y,3,a,.25,114,color,5.2,"frostPetal");
+   }
+  }
   S.mem.easySprigs=(S.mem.easySprigs??[]).filter(p=>!p.done);
  },
  square(S){const b=S.boss;every(S,"square",1.82,n=>growShape(S,squares,n*.10,b.x,b.y,92,.13,palette[n%5],"zipperTooth",4.1,9));},
